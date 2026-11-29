@@ -33,3 +33,7 @@
 - Moved Phase 0 fixed v1 4-bit-opcode baseline files to `legacy/rtl_v1/` to keep `rtl/` dedicated to the new parameterized architecture.
 - Implemented parameterized Verilog-2005 `alu_top` (`WIDTH in {8,16,24,32}`, 5 adder architectures, 4 multiplier modes, 1-stage/2-stage execution pipeline, low-power ICG + operation-aware operand isolation) and 8 standalone top-level wrappers (`rtl/wrappers/`).
 - Documented complete 5-bit opcode ISA (`docs/ISA.md`), microarchitecture & lint waivers (`docs/ARCHITECTURE.md`), and SVG block diagram (`docs/block_diagram.svg`).
+
+## Phase 2: Verification, Coverage & Formal Equivalence
+- Initialized local CSA loop temporaries (`groups`, `rem`, `nxt_cnt`, `sum_vec`, `carry_vec`) in `mul_wallace.v` and `mul_booth.v` after Verilator `--vpi --public-flat-rw` (cocotb) flagged potential latch paths when constant loop unrolling is disabled.
+- Built self-checking Verilog regression (`tb/tb_alu_selfcheck.v`), 8-bit exhaustive suite (`tb/tb_alu_exhaustive8.v`), cocotb Python golden testbench (`tb/cocotb/`), SymbiYosys formal equivalence (`tb/formal/equiv_adders.sby`), unified runner (`scripts/run_sim.py`), `Makefile`, and GitHub Actions CI (`.github/workflows/ci.yml`).

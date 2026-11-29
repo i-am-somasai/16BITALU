@@ -1,0 +1,19 @@
+[options]
+mode prove
+depth 1
+
+[engines]
+smtbmc bitwuzla
+
+[script]
+read -formal equiv_adders.v adder_ripple.v adder_cla4.v adder_cla.v adder_csel.v adder_kogge_stone.v adder_brent_kung.v
+prep -top equiv_adders
+
+[files]
+tb/formal/equiv_adders.v
+rtl/adders/adder_ripple.v
+rtl/adders/adder_cla4.v
+rtl/adders/adder_cla.v
+rtl/adders/adder_csel.v
+rtl/adders/adder_kogge_stone.v
+rtl/adders/adder_brent_kung.v

@@ -1,0 +1,39 @@
+name: RTL Lint & Verification CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install EDA & Python dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y iverilog verilator yosys make python3-pip python3-venv
+          python3 -m venv .venv
+          .venv/bin/pip install --upgrade pip
+          .venv/bin/pip install cocotb pytest
+
+      - name: Lint RTL and wrappers with Verilator
+        run: make lint
+
+      - name: Run 8-bit exhaustive verification (Icarus Verilog)
+        run: |
+          iverilog -g2005 -Irtl -o sim/ex8.vvp tb/tb_alu_exhaustive8.v rtl/adders/*.v rtl/multipliers/*.v
+          vvp sim/ex8.vvp
+
+      - name: Run 100k+ constrained-random & directed self-check across architectures
+        run: |
+          .venv/bin/python -c "import scripts.run_sim as rs; env=rs.build_env(); rs.run_selfcheck_matrix(env, num_random=100000)"
+
+      - name: Run cocotb golden verification
+        run: |
+          PATH="$PWD/.venv/bin:$PATH" make -C tb/cocotb TOPLEVEL=alu16_mul_top ALU_HAS_MUL=1 ALU_LATENCY=2
+          PATH="$PWD/.venv/bin:$PATH" make -C tb/cocotb clean TOPLEVEL=alu16_pipe_top
+          PATH="$PWD/.venv/bin:$PATH" make -C tb/cocotb TOPLEVEL=alu16_pipe_top ALU_HAS_MUL=1 ALU_LATENCY=3
