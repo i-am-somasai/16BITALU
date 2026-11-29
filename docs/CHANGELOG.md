@@ -28,3 +28,8 @@
    - `alu16_lp.v` lacked a reset (`yout`/`carry` initialized to `X`) and left inputs toggling through the combinational core when `en == 0`. Added active-low synchronous `rst_n` and `en`-gated operand isolation (`a_iso`, `b_iso`, `s_iso`).
 7. **Synthetic ML labels & duplicated script**:
    - `ml/16bitalu_power_prediction.py` contained a duplicated copy of the entire script (lines 1–315 and 316–589), hardcoded `/content` paths, and generated synthetic power labels (`alu_scale * (0.8*y_toggles + 0.1*a_hw + 0.1*b_hw) * en + noise`). Moved old `tb/*_csv_tb.v`, `data/*.csv`, `ml/*` into `legacy/`.
+
+## Phase 1: Parameterized RTL Architecture
+- Moved Phase 0 fixed v1 4-bit-opcode baseline files to `legacy/rtl_v1/` to keep `rtl/` dedicated to the new parameterized architecture.
+- Implemented parameterized Verilog-2005 `alu_top` (`WIDTH in {8,16,24,32}`, 5 adder architectures, 4 multiplier modes, 1-stage/2-stage execution pipeline, low-power ICG + operation-aware operand isolation) and 8 standalone top-level wrappers (`rtl/wrappers/`).
+- Documented complete 5-bit opcode ISA (`docs/ISA.md`), microarchitecture & lint waivers (`docs/ARCHITECTURE.md`), and SVG block diagram (`docs/block_diagram.svg`).
