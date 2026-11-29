@@ -1,0 +1,30 @@
+# Changelog
+
+## Phase 0: Environment Setup & Repository Audit
+
+### Environment Verified
+- **OS (Sandbox / Host)**: Freedesktop SDK 26.08 (Flatpak runtime) on Linux `7.0.0-44-generic x86_64` / Host Ubuntu 26.04.1 LTS.
+- **OpenLane 2 & PDK**: OpenLane `v2.3.10` via Determinate Nix `2.35.6` (`/home/somasai/openlane2`) with `sky130A` Volare PDK (`0fe599b2afb6708d281543108caf8310912f54af`, `2024.08.17`). Verified with `openlane --smoke-test` (Antenna, LVS, and DRC all passed).
+- **EDA Tools in Nix OpenLane 2 Shell**: OpenROAD `edf00dff99`, Yosys `0.46`, Magic `8.3.489`, Netgen `1.5.278`, KLayout `0.29.4`, OpenSTA `2.6.0`, Icarus Verilog `12.0`, Verilator `5.018`, Python `3.11.9`.
+- **Additional Local EDA Tools (`/home/somasai/oss-cad-suite/bin`)**: Verilator `5.055 devel`, Icarus Verilog `14.0 (devel)`, Yosys `0.71+77`, SymbiYosys `v0.71-7-gb21f778`.
+
+### Audit Findings & Fixes in Legacy Repository
+1. **Stray root files (`Code`, `testbenchALU`)**:
+   - `Code` failed elaboration (undeclared `temp`, assigned `temp[4]` instead of `temp[16]` to `carry`, unguarded `a / b`). Moved to `legacy/Code` and `legacy/testbenchALU`.
+2. **`README.md` vs. actual files inconsistency**:
+   - README referenced `alu16_lowpower.v`, whereas the actual RTL file is `rtl/alu16_lp.v`.
+   - README documented a `bitwidth` column in CSVs that does not exist in `data/*.csv`.
+   - README described 10,000 samples per architecture; `data/*.csv` actually held 900 (ripple), 900 (CLA), and 98 (LP) rows.
+3. **Carry polarity bug between `rtl/alu16_ripple.v` and `rtl/alu16_cla.v`**:
+   - On `SUB` (`4'b0001`), `alu16_ripple` computed `temp = a - b` (32-bit unsigned/signed borrow in `temp[16]`, i.e., `1` when `a < b`), whereas `cla16_addsub` computed `a + ~b + 1` (`cout = 1` when `a >= b`, i.e., `~borrow`).
+   - **Fix**: Updated `alu16_ripple.v` to compute `{1'b0, a} + {1'b0, ~b} + 17'd1`, unifying `carry` to two's-complement carry-out (`~borrow`) across both ALUs.
+4. **Redundant hardware in `rtl/alu16_cla.v` & incomplete 2-level CLA in `rtl/cla16_addsub.v`**:
+   - `alu16_cla.v` instantiated two separate 16-bit `cla16_addsub` units (one hardcoded `sub=0`, one `sub=1`). Replaced with a single shared `cla16_addsub` driven by `is_sub = (s == 4'b0001)`.
+   - `cla16_addsub.v` rippled group carries (`c4 -> c8 -> c12 -> c16`) between 4-bit blocks despite computing `P`/`G`. Added true 2nd-level group lookahead carry equations.
+   - Renamed `cla4.v` ports `P`/`G` to `grp_p`/`grp_g` and internal wires `p`/`g` to `p_bit`/`g_bit` to resolve Verilator `SIMILARNAME` warnings, and wired `unused_cout` in `cla16_addsub.v` to eliminate `PINCONNECTEMPTY` warnings.
+5. **Verilator `-Wall` width/unused signal warnings**:
+   - Replaced 32-bit `temp` in `alu16_ripple.v` with sized `addsub_tmp [16:0]` and `mul_tmp [31:0]`, and explicitly sized operands `{16'd0, a} * {16'd0, b}` in both `alu16_ripple.v` and `alu16_cla.v`. Added `` `timescale 1ns/1ps `` to all `rtl/*.v` files.
+6. **Reset & operand isolation missing in `rtl/alu16_lp.v`**:
+   - `alu16_lp.v` lacked a reset (`yout`/`carry` initialized to `X`) and left inputs toggling through the combinational core when `en == 0`. Added active-low synchronous `rst_n` and `en`-gated operand isolation (`a_iso`, `b_iso`, `s_iso`).
+7. **Synthetic ML labels & duplicated script**:
+   - `ml/16bitalu_power_prediction.py` contained a duplicated copy of the entire script (lines 1–315 and 316–589), hardcoded `/content` paths, and generated synthetic power labels (`alu_scale * (0.8*y_toggles + 0.1*a_hw + 0.1*b_hw) * en + noise`). Moved old `tb/*_csv_tb.v`, `data/*.csv`, `ml/*` into `legacy/`.
