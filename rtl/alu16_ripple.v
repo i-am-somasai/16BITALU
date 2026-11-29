@@ -1,31 +1,32 @@
+`timescale 1ns/1ps
 // ---------------------------
 // Baseline 16-bit ALU (ripple)
 // ---------------------------
 module alu16_ripple (
-    input  [15:0] a,
-    input  [15:0] b,
-    input  [3:0]  s,
-    output reg [15:0] yout,
-    output reg carry
+    input  wire [15:0] a,
+    input  wire [15:0] b,
+    input  wire [3:0]  s,
+    output reg  [15:0] yout,
+    output reg         carry
 );
-    reg [31:0] temp;
+    reg [16:0] addsub_tmp;
 
     always @(*) begin
-        yout  = 16'd0;
-        carry = 1'b0;
-        temp  = 32'd0;
+        yout       = 16'd0;
+        carry      = 1'b0;
+        addsub_tmp = 17'd0;
 
         case (s)
             4'b0000: begin // ADD
-                temp  = a + b;
-                yout  = temp[15:0];
-                carry = temp[16];
+                addsub_tmp = {1'b0, a} + {1'b0, b};
+                yout       = addsub_tmp[15:0];
+                carry      = addsub_tmp[16];
             end
 
-            4'b0001: begin // SUB
-                temp  = a - b;
-                yout  = temp[15:0];
-                carry = temp[16];
+            4'b0001: begin // SUB (two's complement: carry = ~borrow, 1 when a >= b)
+                addsub_tmp = {1'b0, a} + {1'b0, ~b} + 17'd1;
+                yout       = addsub_tmp[15:0];
+                carry      = addsub_tmp[16];
             end
 
             4'b0010: yout = a | b;              // OR
@@ -48,7 +49,7 @@ module alu16_ripple (
             end
 
             4'b1011: begin                      // A / B
-                if (b != 0)
+                if (b != 16'd0)
                     yout = a / b;
                 else
                     yout = 16'd0;
@@ -58,9 +59,8 @@ module alu16_ripple (
             4'b1101: yout = ~(a ^ b);           // XNOR
             4'b1110: yout = ~(a & b);           // NAND
 
-            4'b1111: begin                      // A * B
-                temp = a * b;
-                yout = temp[15:0];
+            4'b1111: begin                      // A * B (low 16 bits)
+                yout = a * b;
             end
 
             default: begin
