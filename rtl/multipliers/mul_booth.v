@@ -80,8 +80,13 @@ module mul_booth #(
             rows_cur[idx] = pp_rows[idx];
         end
         rows_cur[N_PP] = hot1_row;
-        cur_cnt = MAX_ROWS;
-        maj_tmp = {(W2-1){1'b0}};
+        cur_cnt   = MAX_ROWS;
+        nxt_cnt   = MAX_ROWS;
+        groups    = 0;
+        rem       = 0;
+        maj_tmp   = {(W2-1){1'b0}};
+        sum_vec   = {W2{1'b0}};
+        carry_vec = {W2{1'b0}};
 
         for (st = 0; st < STAGES; st = st + 1) begin
             for (idx = 0; idx < MAX_ROWS; idx = idx + 1) begin
