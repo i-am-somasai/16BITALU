@@ -1,0 +1,12 @@
+{
+  "alu16_ripple_top": {
+    "num_rand": 12000,
+    "pass": 12087,
+    "fail": 0
+  },
+  "alu16_pipe_top": {
+    "num_rand": 12000,
+    "pass": 12088,
+    "fail": 0
+  }
+}

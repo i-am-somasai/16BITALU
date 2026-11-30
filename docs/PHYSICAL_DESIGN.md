@@ -13,43 +13,63 @@ This document details the open-source RTL-to-GDS physical implementation, signof
 | **Synthesis / PnR** | Yosys `0.46`, OpenROAD `edf00dff99` | Delay optimization (`DELAY 1`) |
 | **Signoff Timing / Power** | OpenSTA `2.6.0` | Multi-corner STA + VCD power (`-digits 6`) |
 | **DRC / LVS / Layout** | Magic `8.3.489`, Netgen `1.5.278`, KLayout `0.29.4` | Full DRC + LVS + GDS XOR + PNG render |
-| **GLS Simulation** | Icarus Verilog `14.0 (devel)` (`tb/tb_gls.v`) | Self-checking netlist sim + VCD dump |
+| **GLS Simulation** | Icarus Verilog `14.0 (devel)` ([`tb/tb_gls.v`](../tb/tb_gls.v)) | Self-checking netlist sim + VCD dump |
 
 ---
 
 ## 2. Final Signoff PPA Summary (Promoted Clean GDS)
 
-All six designs in [`results/`](../results/) passed OpenLane signoff (`Magic DRC = 0`, `KLayout DRC = 0`, `Netgen LVS = 0`, `Antenna = 0`, `TT WNS >= 0`, `TT Hold WNS = 0`, `TT Max Slew = 0`, `TT Max Cap = 0`) and post-layout Icarus Verilog gate-level simulation (`0 FAIL`). Clock period was stepped down gradually per design until TT setup slack went negative or routing/slew saturation was reached (sweep history recorded in [`results/fmax_sweep.csv`](../results/fmax_sweep.csv)).
+All six designs in [`results/`](../results/) closed OpenLane physical verification (`Magic DRC = 0`, `KLayout DRC = 0`, `Netgen LVS = 0`, `Antenna = 0`, `TT WNS >= 0`, `TT Hold WNS >= +0.251 ns`, `TT Max Slew = 0`, `TT Max Cap = 0`) and passed Icarus Verilog gate-level simulation (`0 FAIL`). Clock sweep history across all 27 runs is logged in [`data/raw_runs.csv`](../data/raw_runs.csv) and [`results/fmax_sweep.csv`](../results/fmax_sweep.csv), with compact metadata/logs archived in [`results/run_archive/`](../results/run_archive/).
 
-| Design | Arch (`ADDER_MUL`) | Target Clk (ns) | TT WNS (ns) | Max Freq TT (MHz) | Cell Area (um^2) | Cells | Util (%) | Wire (um) | Vias | Worst IR (mV) | Vec Power (uW) | VCD Power (uW) | GLS Pass |
-|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `alu16_ripple_top` | `ripple_none` | 6.13 | +1.2580 | **205.25** | 13,470.4 | 1,730 | 59.86 | 43,914 | 11,311 | 2.14 | 2,146.007 | 3,014.749 | 1087 / 1087 |
-| `alu16_cla_top` | `cla_none` | 5.22 | +0.8065 | **226.58** | 17,874.6 | 2,238 | 61.94 | 61,403 | 14,926 | 0.90 | 3,097.380 | 4,431.247 | 1087 / 1087 |
-| `alu16_ks_top` | `kogge_stone_none` | 5.58 | +0.7550 | **207.25** | 22,628.0 | 3,813 | 63.77 | 77,673 | 19,083 | 1.08 | 3,330.522 | 4,786.359 | 1087 / 1087 |
-| `alu16_lp_top` | `cla_wallace_lp` | 7.87 | +0.2683 | **131.55** | 51,380.5 | 8,135 | 53.21 | 201,803 | 45,779 | 1.58 | 1,660.042 | 5,230.134 | 1087 / 1087 |
-| `alu16_mul_top` | `kogge_stone_wallace` | 9.00 | +2.0712 | **144.32** | 45,611.2 | 7,046 | 51.93 | 155,393 | 37,927 | 0.54 | 3,836.297 | 6,271.167 | 1087 / 1087 |
-| `alu16_pipe_top` | `kogge_stone_wallace_pipe2` | 5.45 | +1.2290 | **236.91** | 45,065.7 | 7,098 | 51.87 | 156,799 | 37,703 | 2.53 | 6,759.260 | 11,708.500 | 1088 / 1088 |
+> **Timing Corner Scope (Important Limitation)**: Timing signoff is **closed at the Typical corner (`nom_tt_025C_1v80`, 25 C / 1.80 V) only**. At the worst Slow-Slow corner (`max_ss_100C_1v60`, 100 C / 1.60 V), all aggressive TT-closed runs carry negative setup WNS (**`-2.73 ns` to `-7.03 ns`**). Headline clock frequencies below report **actual closed frequency (`1000 / Target_Clk_ns`)** first; slack-implied TT frequency (`1000 / (T - WNS_tt)`) is shown in parentheses for reference only. Power values use **GLS VCD activity (`P_vcd`)** as the primary label rather than vectorless defaults.
 
-> **Notes on Timing Corners**:
-> - `WNS_tt` is measured at `nom_tt_025C_1v80` (`max_frequency_mhz = 1000 / (CLOCK_PERIOD - WNS_tt)`). Slow corner (`nom_ss_100C_1v60`) WNS is also recorded in [`results/ppa_summary.csv`](../results/ppa_summary.csv) and [`results/fmax_sweep.csv`](../results/fmax_sweep.csv) (e.g., `alu16_cla_top` clears `+0.851 ns` at `12.0 ns` in SS corner).
-> - **Hold Timing**: All 6 designs have **`0` register-to-register hold violations (`timing__hold_r2r_vio__count = 0`, `timing__hold_r2r__ws >= +0.103 ns`)** across all PVT corners, and **`0` hold violations** at `nom_tt_025C_1v80` (`+0.251` to `+0.418 ns`) and `min_ff_n40C_1v95` (`+0.103` to `+0.157 ns`). On `alu16_lp_top` (`-0.078 ns`, 18 paths) and `alu16_pipe_top` (`-0.163 ns`, 24 paths), negative hold appears only on primary-input-to-flop boundary paths in `max_ss_100C_1v60` due to deeper clock insertion delay (ICG branches / 5-level buffered H-tree) beating OpenLane's generic `base.sdc` `20% * clk` input delay constraint.
+| Design | Arch | Target Clk (ns) | Closed Freq TT (MHz) | Slack-Implied TT (MHz) | TT WNS (ns) | Max SS WNS (ns) | Cell Area (um^2) | Cells | Wire (um) | Worst IR (mV) | VCD Power @Clk (uW) | VCD Power @100MHz (uW) | Energy/Op @100MHz (pJ) | GLS Pass |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `alu16_ripple_top` | `ripple_none` | 6.13 | **163.13** | (205.25) | +1.2580 | -3.2106 | 13,470.4 | 1,730 | 43,914 | 2.14 | 3,014.749 | **1,848.193** | 18.482 | 12087 / 12087* |
+| `alu16_cla_top` | `cla_none` | 5.22 | **191.57** | (226.58) | +0.8065 | -3.3420 | 17,874.6 | 2,238 | 61,403 | 0.90 | 4,431.247 | **2,313.403** | 23.134 | 1087 / 1087 |
+| `alu16_ks_top` | `kogge_stone_none` | 5.58 | **179.21** | (207.25) | +0.7550 | -3.6608 | 22,628.0 | 3,813 | 77,673 | 1.08 | 4,786.359 | **2,671.091** | 26.711 | 1087 / 1087 |
+| `alu16_lp_top` | `cla_wallace_lp` | 7.87 | **127.06** | (131.55) | +0.2683 | -7.0289 | 51,380.5 | 8,135 | 201,803 | 1.58 | 5,230.134 | **4,116.320** | 41.163 | 1087 / 1087 |
+| `alu16_mul_top` | `kogge_stone_wallace` | 9.00 | **111.11** | (144.32) | +2.0712 | -4.3308 | 45,611.2 | 7,046 | 155,393 | 0.54 | 6,271.167 | **5,644.156** | 56.442 | 1087 / 1087 |
+| `alu16_pipe_top` | `kogge_stone_wallace_pipe2` | 5.45 | **183.49** | (236.91) | +1.2290 | -2.7267 | 45,065.7 | 7,098 | 156,799 | 2.53 | 11,708.500 | **6,381.870** | 63.819 | 12088 / 12088* |
+
+*\*Note: All 6 designs passed default 1,087/1,088-vector GLS at both closed clock and 100 MHz (`results/ppa_summary.csv`); additionally, `alu16_ripple_top` (`12,087/12,087 PASS`) and `alu16_pipe_top` (`12,088/12,088 PASS`) passed extended 12,000-random-vector GLS (`results/long_gls_summary.json`).*
+
+> **Multi-Corner Hold Note**: Register-to-register hold (`timing__hold_r2r_vio__count`) is **`0` across all corners** (`timing__hold_r2r__ws >= +0.103 ns`), and `nom_tt_025C_1v80` (`+0.251` to `+0.418 ns`) / `min_ff_n40C_1v95` (`+0.103` to `+0.157 ns`) have `0` hold violations. On `alu16_lp_top` (`-0.078 ns`, 18 paths) and `alu16_pipe_top` (`-0.163 ns`, 24 paths), negative hold occurs solely on primary-input boundary paths at `max_ss_100C_1v60` due to deeper clock-tree latency (ICG branches / 5-level H-tree) against the fixed `20% * clk` SDC input delay. Note also that relaxed `12.0 ns` runs (`alu16_cla_top_clk12.0`, `alu16_ks_top_clk12.0`) closed even at `max_ss_100C_1v60` (`+0.851 ns` and `+0.259 ns` respectively).
 
 ---
 
-## 3. Architectural Trade-Off Insights (Silicon Data)
+## 3. Architectural Trade-Offs & Deep-Dive Root-Cause Analysis
 
-### 3.1 Adder Architecture Comparison (`WIDTH=16`, No Multiplier)
-- **`alu16_cla_top` achieves the highest non-pipelined frequency (`226.58 MHz`)** while using **21% less cell area** (`17,874.6` vs `22,628.0 um^2`) and **21% shorter routed wirelength** (`61,403` vs `77,673 um`) than `alu16_ks_top`.
-- At 16 bits, Kogge-Stone's dense prefix wiring causes higher routing congestion (`3,813` cells vs `2,238`) and wire capacitance, offsetting its logarithmic gate-depth advantage (`207.25` vs `226.58 MHz`) while increasing VCD power from `4.43 mW` to `4.79 mW`.
-- `alu16_ripple_top` delivers the smallest footprint (`13,470.4 um^2`, `1,730` cells) and lowest active power (`3.01 mW`) while still closing TT at `205.25 MHz`.
+### 3.1 Why `alu16_ripple_top` (205 MHz implied / 163.13 MHz closed) Nearly Tied `alu16_ks_top` (207 MHz implied / 179.21 MHz closed)
 
-### 3.2 Pipelining vs. Non-Pipelined Multiplier (`alu16_mul_top` vs `alu16_pipe_top`)
-- Adding the Stage-1 / Stage-2 pipeline cut inside `alu16_pipe_top` increases TT `fmax` from **`144.32 MHz` to `236.91 MHz` (+64.2%)** with nearly identical cell area (`45,065.7` vs `45,611.2 um^2`) — slightly smaller area because the timing closure engine needs fewer oversized buffers to meet `5.45 ns` once the critical path is split across registers.
-- Higher toggle rate (`198` vs `77` sequential sinks) plus `1.65x` faster operating clock increases VCD power from `6.27 mW` (`9.0 ns`) to `11.71 mW` (`5.45 ns`).
+Neither `adder_ripple.v` nor `adder_kogge_stone.v` uses Verilog's `+` operator — both are purely structural (`gen_fa` full-adder chain vs. 4-stage parallel-prefix tree). When synthesized **standalone** via Yosys + `abc -D 1000`, the raw architectural speed hierarchy holds cleanly:
 
-### 3.3 Vectorless vs. Activity-Based (GLS VCD) Power & Low-Power Gating Study
-- Comparing vectorless OpenSTA (uniform default `0.2` toggle factor) against GLS VCD power (`75%` active mixed ALU+MUL, `25%` idle `en=0`) reveals **1.40x–3.15x higher real switching power** under mixed arithmetic/multiplier activity. Noticeably, OpenSTA's vectorless model severely underestimates `alu16_lp_top` (`1.66 mW` vs `5.23 mW` VCD) because static probability propagation over-propagates `en`/ICG gating probabilities.
-- To isolate clock-gating (`sky130_fd_sc_hd__dlclkp_1`) and operand-isolation efficiency on identical silicon workloads at **iso-frequency (`100 MHz`, `CLOCK_PERIOD = 10.0 ns`)**, we ran two controlled GLS + OpenSTA VCD sweeps (`1,087/1,087` PASS each, results in [`results/lp_power_comparison.csv`](../results/lp_power_comparison.csv)):
+| Standalone 16-bit Adder | Cells | Area (um^2) | Yosys/OpenSTA Arrival (ns) | Ratio vs Kogge-Stone |
+|---|---:|---:|---:|---:|
+| `adder_kogge_stone` | 90 | 576.80 | **2.3754** | 1.00x (fastest) |
+| `adder_brent_kung` | 82 | 515.49 | **2.7334** | 1.15x |
+| `adder_csel` | 95 | 590.57 | **2.8053** | 1.18x |
+| `adder_cla` | 67 | 474.20 | **4.4317** | 1.87x |
+| `adder_ripple` | 48 | 440.42 | **6.1842** | 2.60x (slowest) |
+
+Yet in full-ALU OpenLane PnR, `alu16_ripple_top` (`5.028 ns` post-PnR data arrival) nearly matched `alu16_ks_top` (`5.047 ns`), while `alu16_cla_top` closed fastest at `5.22 ns` (`191.57 MHz`, `4.562 ns` arrival). Post-synthesis and post-PnR path inspection revealed **three concrete causes**:
+
+1. **Cross-Boundary AIG Restructuring During OpenLane Flattening (`SYNTH_STRATEGY = DELAY 1`)**: OpenLane flattens the hierarchy (`06-yosys-synthesis`) before running `abc -D`. Flattening allows ABC's AIG balancing/rewriting to collapse `adder_ripple`'s explicit `g_i | (p_i & c_i)` ripple carry chain across surrounding ALU muxes into shallow AOI/OAI tree stages — bringing pre-PnR `alu16_ripple_base` (`4.851 ns` at `12.0 ns`) far below standalone unflattened `adder_ripple` (`6.184 ns`).
+2. **Shared Decode -> Result MUX -> Parity Critical Path Inside `alu_top`**: Across all three adder-only ALUs (`sta_nom_tt_max.rpt`), the worst critical path does **not** terminate on an adder sum bit alone — it runs from registered `op_q` (`u_core.gen_pipe0.u_mux.opcode[*]`: `_1901_` in Ripple, `_2489_` in CLA, `_2724_` in KS) through operand prep, the 28-opcode result multiplexer, and the 16-bit XOR reduction tree driving **`flags[4]` (Parity, `~^result`)** (`_1863_` in Ripple, `_2455_` in CLA, `_2689_` in KS). That shared control/mux/parity floor (`~3.5–4.0 ns`) compresses architectural differences at 16 bits.
+3. **Kogge-Stone Aggressive Heuristic Diode Bloat & Conservative Clock Stop**: `alu16_ks_top_clk5p58` had `RUN_HEURISTIC_DIODE_INSERTION = true` without raising `HEURISTIC_ANTENNA_THRESHOLD` (default `90`), injecting **`1,430` antenna diodes** (`3,813` cells vs `2,142` at `12.0 ns`, compared to only `2` diodes in CLA and `0` in Ripple). This grew KS wirelength to `77,673 um` (`+26.5%` over CLA's `61,403 um`), increased `clkbuf_0_clk` load (`0.157 pF` vs `0.097 pF`), and inserted a `+0.226 ns` `rebuffer173` delay cell on the critical path. Moreover, `alu16_ks_top` stopped sweeping at `5.58 ns` with `+0.755 ns` TT slack (`179.21 MHz` closed vs Ripple's `163.13 MHz`). For Phase 4 sweeps, `HEURISTIC_ANTENNA_THRESHOLD: 130` with `GPL/DPL_CELL_PADDING: 1` is standardized across all configs so diode bloat does not mask true architectural PPA trends.
+
+### 3.2 Pipelining Gain (`alu16_mul_top` vs `alu16_pipe_top`, Closed Clocks)
+- Using **actual closed clock frequencies**, inserting the Stage-1/Stage-2 register boundary increases frequency from **`111.11 MHz` (`9.00 ns`) to `183.49 MHz` (`5.45 ns`) — a `+65.1%` throughput gain** (`+64.2%` on slack-implied fmax), at slightly smaller stdcell area (`45,065.7` vs `45,611.2 um^2`) because buffers can be downsized once paths are split.
+- At fixed `100 MHz` (`10.0 ns`) under identical GLS stimulus, adding the pipeline registers raises energy per operation from `56.442 pJ` to `63.819 pJ` (`+13.1%`) due to `198` vs `77` clocked flip-flops.
+
+### 3.3 Vectorless vs. GLS VCD Power & Iso-Frequency Low-Power Study
+OpenSTA vectorless estimation (`0.2` uniform toggle assumption) severely misjudges dynamic power across architectures — predicting `1,660.0 uW` for `alu16_lp_top` (`3.15x` below its closed-clock VCD power of `5,230.1 uW` and **falsely** appearing lower than un-gated `alu16_ripple_top`!). Accordingly, **GLS VCD OpenSTA power (`P_vcd`) is used as the primary power label throughout this project**.
+
+Evaluating all six promoted layouts at a **fixed `100 MHz` (`10.0 ns`)** using identical `tb/tb_gls.v` mixed stimulus (`75%` active, `25%` idle):
+- Multiplier-less ALUs range from **`1,848.19 uW` (`18.48 pJ/op`, Ripple)** to **`2,671.09 uW` (`26.71 pJ/op`, KS)** (`+44.5%` switching/cell cost for prefix wiring & diodes).
+- At `100 MHz`, `alu16_lp_top` reduces power by **`-27.1%` vs `alu16_mul_top`** (`4,116.32 uW` / `41.16 pJ/op` vs `5,644.16 uW` / `56.44 pJ/op`), despite larger area (`51,380.5` vs `45,611.2 um^2`).
+
+Under an additional active-vs-idle `100 MHz` comparison (`results/lp_power_comparison.csv`, toggling `a, b, opcode` even when `en=0`):
 
 | Design (`100 MHz`) | Workload | Sequential (uW) | Combinational (uW) | Clock (uW) | Total Power (uW) | LP Savings vs `alu16_mul_top` |
 |---|---|---:|---:|---:|---:|---:|
@@ -58,30 +78,20 @@ All six designs in [`results/`](../results/) passed OpenLane signoff (`Magic DRC
 | `alu16_mul_top` | 20% Active / 80% Idle | 353.260 | 1,674.452 | 333.084 | **2,360.795** | baseline |
 | `alu16_lp_top` | 20% Active / 80% Idle | **131.117** | 1,388.766 | **203.986** | **1,723.868** | **-27.0% total (-62.9% seq, -38.8% clk)** |
 
-Even while inputs `a`, `b`, and `opcode` continue toggling on idle (`en=0`) cycles, `alu16_mul_top`'s clock network remains locked at `333.1 uW`, whereas `alu16_lp_top` drops clock power by `54.6%` (from `449.7` to `204.0 uW`, `-38.8%` below `mul_top`) and sequential power by `62.9%` (`131.1` vs `353.3 uW`), plus cuts active switching via operation-aware operand isolation (`-27.4%` at 75% active).
+*(Single `sky130_fd_sc_hd__dlclkp_1` ICG clock power drops `-54.6%` between 75% and 20% active workloads, whereas ungated `alu16_mul_top` clock power stays fixed at `333.1 uW`.)*
 
 ---
 
 ## 4. Physical Design Issues Encountered & Resolved
 
-1. **Multiplier High-Fanout `max_cap` & Slew Violations (`alu16_mul_top`, `alu16_lp_top`, `alu16_pipe_top`)**:
-   - *Symptom*: High-fanout operand-isolation / multiplier broadcast nets caused resizer `max_cap` and `max_slew` violations at tighter clock targets.
-   - *Fix*: Bounded fanout early in Yosys & SDC (`SYNTH_MAX_FANOUT: 8`, `MAX_FANOUT_CONSTRAINT: 8`) and tightened resizer targets (`DESIGN_REPAIR_MAX_CAP_PCT: 28`, `DESIGN_REPAIR_MAX_SLEW_PCT: 28`, `GRT_DESIGN_REPAIR_MAX_*_PCT: 28`), driving both TT cap and slew violations to `0`.
-2. **Antenna Violations vs. Heuristic Diode Bloat (`alu16_lp_top`, `alu16_mul_top`)**:
-   - *Symptom*: Early `alu16_lp_base` (45% core util, `GPL_CELL_PADDING=0`, heuristic diodes disabled) hit `7` post-route antenna violations because adjacent sites were too crowded for GRT repair diodes. Conversely, blindly enabling `RUN_HEURISTIC_DIODE_INSERTION: true` with OpenLane's aggressive default threshold (`90`/`105`) injected `~2,966` diodes, bloating runtime and causing slew violations.
-   - *Fix*: Lowered core density (`FP_CORE_UTIL: 40`, `PL_TARGET_DENSITY_PCT: 50`), opened 1-site cell padding (`GPL_CELL_PADDING: 1`, `DPL_CELL_PADDING: 1`), and tuned balanced diode insertion (`RUN_HEURISTIC_DIODE_INSERTION: true`, `HEURISTIC_ANTENNA_THRESHOLD: 130`, `GRT_ANTENNA_ITERS: 15`, `GRT_ANTENNA_MARGIN: 65`), achieving `Antenna = 0`, `DRC = 0`, `LVS = 0` cleanly.
-3. **CTS Root-Buffer `max_capacitance` Violation on 198-Sink Pipelined Clock Tree (`alu16_pipe_top`)**:
-   - *Symptom*: On `v2_alu16_pipe_top` across `8.5`, `7.0`, `5.46`, and `4.76 ns`, every check (`DRC=0`, `LVS=0`, `Antenna=0`, `slew_tt=0`) passed except a single `max_cap` violation on CTS root buffer `clkbuf_0_clk/X` (`0.234–0.258 pF > 0.200 pF` PDK constraint).
-   - *Root Cause*: TritonCTS built a 4-level H-tree (`17` buffers) where all `16` Level-4 `clkbuf_8` leaves were driven directly by `clkbuf_0_clk`. Right after CTS (`35-openroad-stamidpnr-1`), `clknet_0_clk` cap was `0.139 pF` (`16` fanouts), but antenna repair added `17` diodes on `clknet_0_clk` (`33` fanouts), pushing routed capacitance past `0.200 pF`. Raising `CTS_SINK_CLUSTERING_SIZE` alone had no effect because H-tree subdivision already stopped at `<= 15` sinks/leaf.
-   - *Fix*: Added `"CTS_DISTANCE_BETWEEN_BUFFERS": 40` to [`physical/alu16_pipe_top/config.json`](../physical/alu16_pipe_top/config.json), inserting intermediate H-tree buffers (`31` buffers, uniform 5-level tree, `8` leaf load cells) and shortening clock segments so `clknet_0_clk` capacitance stays well under `0.200 pF` (`cap_tt = 0`, `slew_tt = 0`, `ant = 0`).
-4. **OpenSTA Power Formatting Consistency**:
-   - *Fix*: Re-ran `sta -exit` with `report_power -digits 6` on `alu16_ripple_top` and `alu16_cla_top` so all six VCD power reports share 6-significant-digit precision.
+1. **Multiplier High-Fanout `max_cap` & Slew (`alu16_lp_top`, `alu16_mul_top`, `alu16_pipe_top`)**: Fixed via `SYNTH_MAX_FANOUT: 8`, `MAX_FANOUT_CONSTRAINT: 8`, `DESIGN_REPAIR_MAX_CAP_PCT: 28`, and `DESIGN_REPAIR_MAX_SLEW_PCT: 28`.
+2. **Antenna Violations vs. Diode Bloat (`alu16_lp_top`)**: `alu16_lp_top_clk10.5` hit `5` antennas without heuristic diodes, while default threshold (`90`/`105`) spammed `~2,966` diodes. Setting `FP_CORE_UTIL: 40`, `PL_TARGET_DENSITY_PCT: 50`, `GPL/DPL_CELL_PADDING: 1`, `HEURISTIC_ANTENNA_THRESHOLD: 130`, `GRT_ANTENNA_ITERS: 15`, `GRT_ANTENNA_MARGIN: 65` cleared `Antenna=0, DRC=0, LVS=0` cleanly.
+3. **CTS Root-Buffer `max_capacitance` on 198-Sink Pipeline (`alu16_pipe_top`)**: On `v2_alu16_pipe_top`, `clkbuf_0_clk/X` violated `0.200 pF` (`0.234–0.258 pF`) because all `16` Level-4 `clkbuf_8` leaves plus `17` antenna diodes hung directly on `clknet_0_clk`. Adding `"CTS_DISTANCE_BETWEEN_BUFFERS": 40` in [`physical/alu16_pipe_top/config.json`](../physical/alu16_pipe_top/config.json) inserted intermediate H-tree buffers (`31` total buffers, 5-level balanced tree), driving `cap_tt = 0`.
+4. **Power Precision Unification**: Re-ran `sta -exit` with `-digits 6` on `alu16_ripple_top` and `alu16_cla_top` and added uniform 100 MHz identical-stimulus VCD reports for all 6 designs.
 
 ---
 
-## 5. Layout Gallery & Artifacts
-
-Promoted GDS/LEF/DEF/netlist/SPEF/SDC/signoff reports live in [`results/<design>/`](../results/), and KLayout renders are saved in [`docs/img/`](img/):
+## 5. Layout Gallery & Reproducibility
 
 | Design | Layout Render | GDS Artifact |
 |---|---|---|
@@ -92,15 +102,8 @@ Promoted GDS/LEF/DEF/netlist/SPEF/SDC/signoff reports live in [`results/<design>
 | `alu16_mul_top` | ![alu16_mul_top layout](img/alu16_mul_top_layout.png) | [`results/alu16_mul_top/alu16_mul_top.gds`](../results/alu16_mul_top/alu16_mul_top.gds) |
 | `alu16_pipe_top` | ![alu16_pipe_top layout](img/alu16_pipe_top_layout.png) | [`results/alu16_pipe_top/alu16_pipe_top.gds`](../results/alu16_pipe_top/alu16_pipe_top.gds) |
 
----
-
-## 6. Reproducibility
-
 ```bash
-# Run full fmax sweep, GLS, VCD OpenSTA power, KLayout render & promotion for one design
 python3 scripts/run_pd.py --designs alu16_pipe_top --jobs 8
-
-# Regenerate consolidated CSV from promoted reports/
 .venv/bin/python scripts/parse_ppa.py
-make pd
+.venv/bin/python scripts/archive_runs.py
 ```

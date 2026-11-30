@@ -239,8 +239,11 @@ module tb_gls;
             step_and_check(1'b1, 16'h8000, 16'h7FFF, op_i[4:0], 1'b0);
         end
 
-        // Representative workload (75% active mixed ALU+MUL, 25% idle en=0) for power VCD
-        for (i = 0; i < 1000; i = i + 1) begin
+`ifndef NUM_RAND
+  `define NUM_RAND 1000
+`endif
+        // Representative workload (default 75% active mixed ALU+MUL, 25% idle en=0) for power VCD
+        for (i = 0; i < `NUM_RAND; i = i + 1) begin
             ra   = $random(rng_seed);
             rb   = $random(rng_seed);
             rop  = ($urandom(rng_seed) % 28);

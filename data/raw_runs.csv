@@ -1,0 +1,28 @@
+run_tag,design,arch,WIDTH,clock_period_ns,utilization_pct,core_area_um2,cell_area_um2,cells,WNS_tt_ns,WNS_ss_ns,hold_tt_ns,hold_r2r_ws_ns,drc_errors,lvs_errors,antenna_violations,slew_tt_vios,cap_tt_vios,power_tot_uw,elapsed_s,completed_final,status,failure_reason
+alu16_cla_top_clk12.0,alu16_cla_top,cla_none,16,12,46.75,28857.68,13491.7,1997,6.3261,0.8515,0.0,0.1038,0,0,0,0,0,1357.994,261.5,True,clean,none
+alu16_cla_top_clk5p22,alu16_cla_top,cla_none,16,5.22,61.94,28857.68,17874.6,2238,0.8065,-3.342,0.0,0.103,0,0,0,0,0,3624.235,326.4,True,clean,none
+alu16_cla_top_clk6p02,alu16_cla_top,cla_none,16,6.02,60.37,28857.68,17420.5,2195,1.6687,-2.405,0.0,0.1033,0,0,1,0,0,3090.71,329.2,True,antenna_fail,antenna=1
+alu16_ks_top_clk12.0,alu16_ks_top,kogge_stone_none,16,12,47.92,31555.26,15122.0,2142,5.9715,0.2585,0.0,0.103,0,0,0,0,0,1448.105,297.6,True,clean,none
+alu16_ks_top_clk5p58,alu16_ks_top,kogge_stone_none,16,5.58,63.77,35482.78,22628.0,3813,0.755,-3.6608,0.0,0.1055,0,0,0,0,0,3896.081,448.3,True,clean,none
+alu16_ks_top_clk6p38,alu16_ks_top,kogge_stone_none,16,6.38,62.99,35482.78,22351.4,3776,1.61,-2.8227,0.0,0.1049,0,0,0,0,0,3363.685,369.5,True,clean,none
+alu16_lp_top_clk10.5,alu16_lp_top,cla_wallace_lp,16,10.5,50.67,96565.11,48933.2,6489,3.3458,-3.5998,0.0,0.1049,0,0,5,0,0,1453.609,750.8,True,antenna_fail,antenna=5
+alu16_ripple_base,alu16_ripple_top,ripple_none,16,12,47.53,22502.83,10696.5,1562,5.4169,-0.9204,0.0,0.1065,0,0,0,0,0,1115.438,190.6,True,clean,none
+alu16_ripple_top_clk6p13,alu16_ripple_top,ripple_none,16,6.13,59.86,22502.83,13470.4,1730,1.258,-3.2106,0.0,0.1107,0,0,0,0,0,2507.386,285.9,True,clean,none
+alu16_ripple_top_clk6p93,alu16_ripple_top,ripple_none,16,6.93,57.51,22502.83,12941.2,1689,2.0428,-2.4722,0.0,0.1059,0,0,0,0,0,2144.843,303.2,True,clean,none
+v2_alu16_lp_top_clk10p50,alu16_lp_top,cla_wallace_lp,16,10.5,55.14,96565.11,53249.8,8214,3.0835,-4.1523,0.0,0.1122,0,0,0,2,0,1515.854,806.1,True,slew_fail,slew_tt=2
+v2_alu16_lp_top_clk7p17,alu16_lp_top,cla_wallace_lp,16,7.17,56.44,96565.11,54497.3,8313,-0.2899,-7.5406,0.0,0.1417,0,0,0,13,0,2220.341,985.1,False,timing_fail,no final/ (last=75-misc-reportmanufacturability); slew_tt=13; setup_tt_wns=-0.290ns
+v2_alu16_lp_top_clk7p87,alu16_lp_top,cla_wallace_lp,16,7.87,53.21,96565.11,51380.5,8135,0.2683,-7.0289,0.0,0.1573,0,0,0,0,0,1981.709,833.1,True,clean,none
+v2_alu16_lp_top_clk9p00,alu16_lp_top,cla_wallace_lp,16,9,54.85,96565.11,52967.0,8254,0.949,-6.8921,0.0,0.0724,0,0,1,0,0,1774.394,1081.3,True,antenna_fail,antenna=1
+v2_alu16_mul_top_clk10p50,alu16_mul_top,kogge_stone_wallace,16,10.5,49.59,87829.24,43553.0,6985,3.4501,-3.2265,0.0,0.1062,0,0,1,0,0,3725.772,450.4,True,antenna_fail,antenna=1
+v2_alu16_mul_top_clk6p80,alu16_mul_top,kogge_stone_wallace,16,6.8,51.94,87829.24,45615.0,7143,-0.1841,-6.8292,0.0,0.1059,0,0,0,0,0,6046.647,495.5,False,timing_fail,no final/ (last=75-misc-reportmanufacturability); setup_tt_wns=-0.184ns
+v2_alu16_mul_top_clk7p50,alu16_mul_top,kogge_stone_wallace,16,7.5,50.04,87829.24,43947.1,7090,0.3327,-6.2696,0.0,0.1054,0,0,1,0,0,5316.556,479.6,True,antenna_fail,antenna=1
+v2_alu16_mul_top_clk9p00,alu16_mul_top,kogge_stone_wallace,16,9,51.93,87829.24,45611.2,7046,2.0712,-4.3308,0.0,0.1051,0,0,0,0,0,4479.922,533.9,True,clean,none
+v2_alu16_pipe_top_clk4p76,alu16_pipe_top,kogge_stone_wallace_pipe2,16,4.76,54.23,86888.33,47121.4,7178,0.5309,-3.3443,0.0,0.1114,0,0,0,0,1,8946.721,591.6,True,cap_fail,cap_tt=1
+v2_alu16_pipe_top_clk5p46,alu16_pipe_top,kogge_stone_wallace_pipe2,16,5.46,55.65,86888.33,48353.9,7178,1.2966,-2.428,0.0,0.109,0,0,0,0,1,7897.624,752.2,True,cap_fail,cap_tt=1
+v2_alu16_pipe_top_clk7p00,alu16_pipe_top,kogge_stone_wallace_pipe2,16,7,48.34,86888.33,42004.0,7012,2.6461,-1.3425,0.0,0.1142,0,0,0,0,1,5628.139,440.7,True,cap_fail,cap_tt=1
+v2_alu16_pipe_top_clk8p50,alu16_pipe_top,kogge_stone_wallace_pipe2,16,8.5,45.81,86888.33,39801.9,6935,3.4865,-1.3048,0.0,0.1131,0,0,2,0,1,4444.199,423.2,True,antenna_fail,antenna=2; cap_tt=1
+v3_alu16_pipe_top_clk7p00,alu16_pipe_top,kogge_stone_wallace_pipe2,16,7,,,35088.65,3387,,,,,,,,,,,14.7,False,killed,interrupted manually at 06-yosys-synthesis
+v4_alu16_pipe_top_clk4p75,alu16_pipe_top,kogge_stone_wallace_pipe2,16,4.75,57.16,86888.33,49666.4,7250,0.6602,-3.0544,0.0,0.112,0,0,0,14,0,9522.134,675.7,True,slew_fail,slew_tt=14
+v4_alu16_pipe_top_clk5p45,alu16_pipe_top,kogge_stone_wallace_pipe2,16,5.45,51.87,86888.33,45065.7,7098,1.229,-2.7267,0.0,0.1107,0,0,0,0,0,7935.165,653.7,True,clean,none
+v4_alu16_pipe_top_clk7p00,alu16_pipe_top,kogge_stone_wallace_pipe2,16,7,48.53,86888.33,42166.7,7030,2.538,-1.542,0.0,0.1117,0,0,0,0,0,5770.302,466.5,True,clean,none
+v4_alu16_pipe_top_clk8p50,alu16_pipe_top,kogge_stone_wallace_pipe2,16,8.5,45.86,86888.33,39847.0,6927,3.498,-1.2707,0.0,0.1128,0,0,0,0,0,4518.561,402.8,True,clean,none

@@ -57,8 +57,10 @@ def main():
         ws_ss = parse_ws_rpt(ddir / "reports" / "sta_max_ss_ws.rpt")
         v_int, v_sw, v_leak, v_tot = parse_power_rpt(ddir / "reports" / "sta_nom_tt_power_vectorless.rpt")
         a_int, a_sw, a_leak, a_tot = parse_power_rpt(ddir / "reports" / "sta_nom_tt_power_vcd.rpt")
+        p100_int, p100_sw, p100_leak, p100_tot = parse_power_rpt(ddir / "reports" / "sta_nom_tt_power_100mhz_vcd.rpt")
 
-        # Max frequency computed from true critical path (clk_period - worst_slack_tt)
+        # Closed target clock frequency vs slack-implied frequency
+        closed_mhz = (1000.0 / clk_period) if (clk_period and clk_period > 0) else None
         crit_tt = (clk_period - ws_tt) if (clk_period is not None and ws_tt is not None) else None
         fmax_mhz = (1000.0 / crit_tt) if (crit_tt and crit_tt > 0) else None
 
@@ -69,6 +71,9 @@ def main():
         dyn_act_uw = ((a_int or 0.0) + (a_sw or 0.0)) * 1e6 if a_tot is not None else None
         leak_act_uw = (a_leak * 1e6) if a_leak is not None else None
         tot_act_uw = (a_tot * 1e6) if a_tot is not None else None
+        p100_vcd_uw = (p100_tot * 1e6) if p100_tot is not None else None
+        # Energy per cycle at fixed 100 MHz (10.0 ns period): P_uw * 10 ns * 1e-3 = pJ/cycle
+        energy_pj = (p100_vcd_uw * 0.01) if p100_vcd_uw is not None else None
 
         gls_info = {}
         gls_path = ddir / "reports" / "gls_summary.json"
@@ -93,7 +98,10 @@ def main():
             "activity_dynamic_uw": round(dyn_act_uw, 3) if dyn_act_uw is not None else "",
             "activity_leakage_uw": round(leak_act_uw, 5) if leak_act_uw is not None else "",
             "activity_total_uw": round(tot_act_uw, 3) if tot_act_uw is not None else "",
-            "max_frequency_mhz": round(fmax_mhz, 2) if fmax_mhz is not None else "",
+            "power_100mhz_vcd_uw": round(p100_vcd_uw, 3) if p100_vcd_uw is not None else "",
+            "energy_per_op_pj": round(energy_pj, 3) if energy_pj is not None else "",
+            "closed_frequency_mhz": round(closed_mhz, 2) if closed_mhz is not None else "",
+            "slack_implied_fmax_mhz": round(fmax_mhz, 2) if fmax_mhz is not None else "",
             "drc_errors": int(m.get("magic__drc_error__count", -1)) + int(m.get("klayout__drc_error__count", 0)),
             "lvs_errors": int(m.get("design__lvs_error__count", -1)),
             "antenna_violations": int(m.get("antenna__violating__nets", -1)),
@@ -112,8 +120,9 @@ def main():
             print(
                 f"  {r['design']:18s} clk={r['clock_period_ns']}ns "
                 f"area={r['cell_area_um2']}um2 cells={r['cell_count']} "
-                f"WNS_tt={r['WNS_tt_ns']}ns fmax={r['max_frequency_mhz']}MHz "
-                f"P_vec={r['total_power_uw']}uW P_vcd={r['activity_total_uw']}uW "
+                f"WNS_tt={r['WNS_tt_ns']}ns WNS_ss={r['WNS_ss_ns']}ns "
+                f"f_closed={r['closed_frequency_mhz']}MHz f_impl={r['slack_implied_fmax_mhz']}MHz "
+                f"P100_vcd={r['power_100mhz_vcd_uw']}uW E={r['energy_per_op_pj']}pJ "
                 f"DRC={r['drc_errors']} LVS={r['lvs_errors']}"
             )
     else:

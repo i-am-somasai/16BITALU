@@ -1,176 +1,52 @@
-  # 🔥 Machine Learning–Based Dynamic Power Prediction for 16-bit ALU Architectures  
-### *Hardware (RTL) + Switching Activity + ML Modeling*
+# Parameterized ALU RTL-to-GDS & ML PPA Estimation (`sky130A`)
+
+End-to-end ASIC implementation and machine-learning PPA modeling flow for a parameterized Verilog-2005 ALU (`WIDTH` 8/16/24/32, 5 adder architectures, 4 multiplier modes, optional 2-stage pipeline, and ICG + operand-isolation low-power gating) implemented in SkyWater `sky130A` using OpenLane 2.
+
+> **Note**: The original synthetic power regression artifacts from the earlier repository have been preserved under [`legacy/`](legacy/). All results below come directly from open-source EDA runs (Yosys, OpenROAD, OpenSTA VCD analysis, Magic DRC, KLayout DRC, Netgen LVS, and Icarus Verilog / Verilator / SymbiYosys / cocotb).
 
 ---
 
-## 🚀 Overview
+## Repository Highlights
 
-This project builds a **complete RTL-to-ML pipeline** for predicting **dynamic power consumption** of 16-bit Arithmetic Logic Units (ALUs) using switching activity and architectural information.
-
-The workflow includes:
-
-- Verilog **RTL implementation** of multiple ALU architectures  
-- Automated **CSV dataset generation** using testbenches  
-- Extracting switching activity (Hamming weights, bit toggles, opcode behavior)  
-- Training **ML regression models** to predict power  
-- Comparing linear vs non-linear models  
-- Fully visualizing model performance  
-
-This project demonstrates how **machine learning can approximate hardware power behavior** using architectural features—without using full EDA power tools.
+- **Parameterized RTL ([`rtl/`](rtl/))**:
+  - **28 operations (`5`-bit opcode)**: `ADD`, `SUB`, `ADC`, `SBC`, `INC`, `DEC`, `NEG`, `CMP`, bitwise logic, unsigned/signed `MIN`/`MAX`, 5-mode logarithmic barrel shifter (`SLL`, `SRL`, `SRA`, `ROL`, `ROR`), and unsigned/signed multiplication (`MUL`, `MULS`). See [`docs/ISA.md`](docs/ISA.md), [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), and [`docs/block_diagram.svg`](docs/block_diagram.svg).
+  - **Adders**: Ripple-Carry, 2-level Hierarchical CLA, Carry-Select, Kogge-Stone, Brent-Kung.
+  - **Multipliers**: Combinational Array, Wallace-Tree CSA, Radix-4 Modified Booth, or `NONE`.
+  - **Low-Power & Pipeline**: Explicit `sky130_fd_sc_hd__dlclkp_1`-backed ICG module + operation-aware operand isolation (`LOW_POWER=1`) and optional 2-stage execution pipeline (`PIPELINE=1`).
+- **Verification (`make sim`)**:
+  - `verilator --lint-only -Wall` clean across 8 wrappers and parameter combinations.
+  - **Formal equivalence**: SymbiYosys (`bitwuzla`) proof that all 5 adders match `a + b + cin`.
+  - **8-bit exhaustive**: All `1,048,576` input/op/cin combinations (`0 FAIL`).
+  - **Self-checking regression**: `1,302,057` directed + constrained-random vectors across 13 parameter configs (`0 FAIL`), plus `cocotb` tests and GitHub Actions CI.
 
 ---
 
-## 🧩 ALU Architectures Implemented (16-bit)
+## Phase 3 Physical Design Results (`sky130A`, TT Closed Signoff)
 
-### **1. Ripple-Carry ALU (alu16_ripple.v)**
-- Simple bitwise carry propagation  
-- Lowest area, moderate switching  
+All six promoted designs in [`results/`](results/) passed `Magic DRC = 0`, `KLayout DRC = 0`, `Netgen LVS = 0`, `Antenna = 0`, `TT WNS >= 0`, `TT Hold WNS >= +0.251 ns`, `TT Max Slew = 0`, `TT Max Cap = 0`, and gate-level netlist simulation (`0 FAIL`). Full methodology and critical-path analysis live in [`docs/PHYSICAL_DESIGN.md`](docs/PHYSICAL_DESIGN.md).
 
-### **2. Carry Lookahead ALU (alu16_cla.v)**
-- Fast parallel carry generation  
-- Higher internal switching activity  
+> **Timing Corner Limitation**: Timing signoff is **closed at the TT corner (`nom_tt_025C_1v80`) only**. Worst Slow-Slow corner (`max_ss_100C_1v60`) WNS ranges from **`-2.73 ns` to `-7.03 ns`** at these aggressive TT clock targets. Headline frequencies use **actual closed target clock (`1000 / Target_Clk_ns`)**; slack-implied TT frequencies (`1000 / (T - WNS_tt)`) are listed for reference only. Power values use **GLS VCD OpenSTA (`P_vcd`)** rather than vectorless defaults.
 
-### **3. Low-Power ALU (alu16_lowpower.v)**
-- Clock-gated  
-- Activity suppressed when `en = 0`  
-- Lowest dynamic power  
+| Design | Arch | Target Clk (ns) | Closed Freq TT (MHz) | Max SS WNS (ns) | Cell Area (um^2) | Cells | VCD Power @100MHz (uW) | Energy/Op (pJ) | GLS |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---|
+| `alu16_ripple_top` | `ripple_none` | 6.13 | **163.13** | -3.211 | 13,470.4 | 1,730 | **1,848.19** | 18.48 | 12,087 PASS |
+| `alu16_cla_top` | `cla_none` | 5.22 | **191.57** | -3.342 | 17,874.6 | 2,238 | **2,313.40** | 23.13 | 1,087 PASS |
+| `alu16_ks_top` | `kogge_stone_none` | 5.58 | **179.21** | -3.661 | 22,628.0 | 3,813 | **2,671.09** | 26.71 | 1,087 PASS |
+| `alu16_lp_top` | `cla_wallace_lp` | 7.87 | **127.06** | -7.029 | 51,380.5 | 8,135 | **4,116.32** | 41.16 | 1,087 PASS |
+| `alu16_mul_top` | `kogge_stone_wallace` | 9.00 | **111.11** | -4.331 | 45,611.2 | 7,046 | **5,644.16** | 56.44 | 1,087 PASS |
+| `alu16_pipe_top` | `kogge_stone_wallace_pipe2` | 5.45 | **183.49** | -2.727 | 45,065.7 | 7,098 | **6,381.87** | 63.82 | 12,088 PASS |
 
-All ALUs share:
-
-- 4-bit opcode  
-- 16-bit operands  
-- Bitwise & arithmetic operations  
-- Same CSV-logging interface  
+- **Pipelining gain (closed clocks)**: `alu16_pipe_top` reaches **`183.49 MHz` vs `111.11 MHz`** on `alu16_mul_top` (**`+65.1%`**) at `13.1%` higher energy/op (`63.82` vs `56.44 pJ/op` at 100 MHz).
+- **Low-power gating (`100 MHz`, `80%` idle with toggling inputs)**: `alu16_lp_top` reduces sequential power by **`-62.9%`**, clock power by **`-38.8%`**, and total power by **`-27.0%`** vs `alu16_mul_top` (`1,723.87` vs `2,360.80 uW`).
 
 ---
 
-## 📡 Dataset Generation
+## Project Status
 
-Each testbench logs one CSV row per cycle:
-
-```
-alu_id,bitwidth,opcode,a,b,a_hw,b_hw,y_toggles,en
-```
-
-Meaning:
-
-| Column | Meaning |
-|--------|---------|
-| `alu_id` | 0=ripple, 1=CLA, 2=low-power |
-| `bitwidth` | always `16` |
-| `opcode` | ALU operation index |
-| `a`, `b` | input operands |
-| `a_hw`, `b_hw` | Hamming weights of inputs |
-| `y_toggles` | bit flips on output compared to previous cycle |
-| `en` | enable (low-power gating) |
-
-### Example row:
-```
-2,16,5,1024,88,3,4,6,1
-```
-
----
-
-## 🔥 Power Modeling
-
-A synthetic but hardware-aligned power formula:
-
-```
-power = alu_scale * (0.8*y_toggles + 0.1*a_hw + 0.1*b_hw)
-power *= en
-power += noise
-```
-
-Where:
-
-| ALU Type | Scale |
-|----------|-------|
-| Ripple | 1.0 |
-| CLA | 1.25 |
-| Low-Power | 0.6 |
-
-👉 This allows ML to **learn architecture effects**  
-👉 Low-power ALU naturally shows lowest dynamic power  
-👉 CLA shows highest due to internal G/P logic  
-
----
-
-## 🤖 Machine Learning Models
-
-Models trained using scikit-learn:
-
-| Model | Characteristics |
-|--------|---------------|
-| **Linear Regression** | baseline |
-| **Ridge Regression** | regularized linear model |
-| **Lasso Regression** | feature sparsity |
-| **Random Forest** | nonlinear ensemble, explains feature importance |
-| **Gradient Boosting** | best accuracy |
-
-### Example Results (Log-Transformed Target)
-
-| Model | MAE | RMSE |
-|--------|------|---------|
-| Linear | 0.097 | 0.156 |
-| Ridge | 0.099 | 0.157 |
-| Lasso | 0.117 | 0.161 |
-| Random Forest | 0.011 | 0.020 |
-| **Gradient Boosting** | **0.007** | **0.010** |
-
-👉 Non-linear models outperform linear models significantly  
-👉 Gradient Boosting gives the best generalization  
-
----
-
-## 📊 Visualizations Generated
-
-- **Model Comparison (MAE/RMSE)**  
-- **True vs Predicted Power — All Models**  
-- **Prediction Error Scatterplots**  
-- **Random Forest Feature Importance**  
-- **Architectural Power Differences**  
-
-These plots clearly show:
-
-- Non-linearity in ALU behavior  
-- Impact of toggles on dynamic power  
-- CLA vs Ripple power differences  
-- Low-power gating effects  
-
----
-
-## 📁 Repository Structure
-
-```
-rtl/            # All Verilog RTL files
-tb/             # Testbenches that generate CSV datasets
-data/           # Output CSVs from simulation
-ml/             # ML notebook, training scripts, plots
-```
-
----
-
-## 🛠 Tools & Dependencies
-
-### Hardware Simulation
-- **Vivado**, **Icarus Verilog**, or **ModelSim**
-
-### Machine Learning
-```
-numpy
-pandas
-matplotlib
-scikit-learn
-```
-
-## 🎯 Key Contributions
-
-✔ Full RTL + ML workflow  
-✔ Simulation-driven dataset creation  
-✔ Architecture-aware power modeling  
-✔ Low-power design analysis  
-✔ ML-based power prediction  
-✔ Model explainability (feature importance)  
-✔ Clean, scalable dataset structure  
-
-This project bridges **VLSI design** with **machine learning**, a highly valuable skillset for modern semiconductor engineering roles.
+- [x] **Phase 0**: Environment, PDK setup, audit, legacy cleanup
+- [x] **Phase 1**: Parameterized Verilog-2005 RTL & documentation
+- [x] **Phase 2**: Self-checking, exhaustive, formal & cocotb verification (`make sim`)
+- [x] **Phase 3**: OpenLane 2 RTL-to-GDS, GLS & VCD power closure across 6 designs
+- [ ] **Phase 4**: Multi-width/architecture PPA dataset generation (`data/ppa_dataset.csv`)
+- [ ] **Phase 5**: Leak-free ML modeling, SHAP explainability & CLI predictor
+- [ ] **Phase 6**: Final documentation & resume polish
