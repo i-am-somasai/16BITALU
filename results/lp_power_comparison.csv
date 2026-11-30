@@ -1,0 +1,5 @@
+design,clk_period_ns,active_pct,sequential_uw,combinational_uw,clock_uw,total_uw
+alu16_mul_top,10.0,75,436.947,4960.67,333.08,5730.699
+alu16_mul_top,10.0,20,353.26,1674.452,333.084,2360.795
+alu16_lp_top,10.0,75,355.166,3357.363,449.659,4162.187
+alu16_lp_top,10.0,20,131.117,1388.766,203.986,1723.868

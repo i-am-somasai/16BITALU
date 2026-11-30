@@ -9,6 +9,7 @@ __pycache__/
 # Simulation artifacts
 sim/*
 !sim/.gitkeep
+tb/cocotb/results.xml
 *.vvp
 *.vcd
 *.fst
@@ -20,6 +21,8 @@ transcript
 vsim.wlf
 
 # OpenLane / Physical design scratch runs (promoted outputs live in results/)
+runs/
+logs/
 physical/*/runs/
 physical/_sweep_runs/
 *.tmp

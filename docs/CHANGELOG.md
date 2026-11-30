@@ -37,3 +37,9 @@
 ## Phase 2: Verification, Coverage & Formal Equivalence
 - Initialized local CSA loop temporaries (`groups`, `rem`, `nxt_cnt`, `sum_vec`, `carry_vec`) in `mul_wallace.v` and `mul_booth.v` after Verilator `--vpi --public-flat-rw` (cocotb) flagged potential latch paths when constant loop unrolling is disabled.
 - Built self-checking Verilog regression (`tb/tb_alu_selfcheck.v`), 8-bit exhaustive suite (`tb/tb_alu_exhaustive8.v`), cocotb Python golden testbench (`tb/cocotb/`), SymbiYosys formal equivalence (`tb/formal/equiv_adders.sby`), unified runner (`scripts/run_sim.py`), `Makefile`, and GitHub Actions CI (`.github/workflows/ci.yml`).
+
+## Phase 3: RTL-to-GDS, Gate-Level Simulation & Activity-Based Power
+- Added OpenLane 2 `sky130A` configurations (`physical/*/config.json`), automated `fmax` sweep / GLS / VCD-power / KLayout runner (`scripts/run_pd.py`), gate-level self-checking testbench (`tb/tb_gls.v`), and PPA parser (`scripts/parse_ppa.py`).
+- Closed clean signoff (`Magic DRC=0`, `KLayout DRC=0`, `Netgen LVS=0`, `Antenna=0`, `WNS_tt>=0`, `GLS 0 FAIL`) across all six primary architectures (`alu16_ripple_top`, `alu16_cla_top`, `alu16_ks_top`, `alu16_lp_top`, `alu16_mul_top`, `alu16_pipe_top`), saving GDS/LEF/DEF/NL/SPEF/SDC/reports to `results/` and renders to `docs/img/`.
+- Diagnosed and resolved multiplier high-fanout `max_cap` (`SYNTH_MAX_FANOUT=8`, `MAX_FANOUT_CONSTRAINT=8`, `DESIGN_REPAIR_MAX_*_PCT=28`), `alu16_lp_top` antenna vs. heuristic diode bloat (`FP_CORE_UTIL=40`, `GPL/DPL_CELL_PADDING=1`, `HEURISTIC_ANTENNA_THRESHOLD=130`, `GRT_ANTENNA_MARGIN=65`), and `alu16_pipe_top` 198-sink CTS root-buffer `max_cap` (`CTS_DISTANCE_BETWEEN_BUFFERS=40`).
+- Unified 6-digit OpenSTA `report_power` outputs across all six promoted designs, conducted iso-frequency (`100 MHz`) active/idle VCD power benchmarking (`alu16_lp_top` vs `alu16_mul_top`), and documented full physical design findings in `docs/PHYSICAL_DESIGN.md`.

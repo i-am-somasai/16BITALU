@@ -1,0 +1,42 @@
+{
+  "DESIGN_NAME": "alu16_pipe_top",
+  "VERILOG_FILES": [
+    "dir::rtl/adders/adder_ripple.v",
+    "dir::rtl/adders/adder_cla4.v",
+    "dir::rtl/adders/adder_cla.v",
+    "dir::rtl/adders/adder_csel.v",
+    "dir::rtl/adders/adder_kogge_stone.v",
+    "dir::rtl/adders/adder_brent_kung.v",
+    "dir::rtl/adders/adder_unit.v",
+    "dir::rtl/multipliers/mul_array.v",
+    "dir::rtl/multipliers/mul_wallace.v",
+    "dir::rtl/multipliers/mul_booth.v",
+    "dir::rtl/multipliers/mul_unit.v",
+    "dir::rtl/alu_barrel_shifter.v",
+    "dir::rtl/alu_icg.v",
+    "dir::rtl/alu_result_mux.v",
+    "dir::rtl/alu_top.v",
+    "dir::rtl/wrappers/alu16_pipe_top.v"
+  ],
+  "VERILOG_INCLUDE_DIRS": [
+    "dir::rtl"
+  ],
+  "CLOCK_PORT": "clk",
+  "CLOCK_PERIOD": 14.0,
+  "FP_CORE_UTIL": 40,
+  "PL_TARGET_DENSITY_PCT": 50,
+  "SYNTH_STRATEGY": "DELAY 1",
+  "GRT_ANTENNA_ITERS": 15,
+  "GRT_ANTENNA_MARGIN": 65,
+  "RUN_HEURISTIC_DIODE_INSERTION": true,
+  "MAX_FANOUT_CONSTRAINT": 8,
+  "SYNTH_MAX_FANOUT": 8,
+  "GRT_DESIGN_REPAIR_MAX_CAP_PCT": 28,
+  "GRT_DESIGN_REPAIR_MAX_SLEW_PCT": 28,
+  "DESIGN_REPAIR_MAX_CAP_PCT": 28,
+  "DESIGN_REPAIR_MAX_SLEW_PCT": 28,
+  "GPL_CELL_PADDING": 1,
+  "DPL_CELL_PADDING": 1,
+  "HEURISTIC_ANTENNA_THRESHOLD": 130,
+  "CTS_DISTANCE_BETWEEN_BUFFERS": 40
+}

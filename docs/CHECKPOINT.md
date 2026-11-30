@@ -1,36 +1,28 @@
 # Project Checkpoint
 
-> Live status snapshot of the **16BITALU** RTL-to-GDS & ML-for-EDA project. Updated at the end of every phase.
+> Live status snapshot of the **16BITALU** RTL-to-GDS & ML-for-EDA project. Updated at every milestone.
 
 ## Current Status
-- **Active Phase**: Phase 3 — RTL-to-GDS with OpenLane 2 (`sky130A`) (Starting)
-- **Last Completed Phase**: Phase 2 — Verification, Coverage & Formal Equivalence (PASS)
+- **Active Phase**: Phase 4 — Automated PPA Sweep Dataset Generation (Pending User Review of Phase 2 & 3)
+- **Completed**: Phase 0 (`a90a135`, `c96acdb`), Phase 1 (`34c3a07`, `52df83d`), Phase 2 (`026730e`, `0f1241a`), Phase 3 (Current)
 
 ---
 
 ## Completed Phases
-
-### Phase 0: Environment Setup & Repository Audit (`a90a135`, `c96acdb`)
-- OpenLane `v2.3.10` via Nix + `sky130A` (`0fe599b2afb6708d281543108caf8310912f54af`), `openlane --smoke-test` **PASS** (78/78 stages, DRC/LVS/Antenna clean).
-- Legacy stray/synthetic files archived to `legacy/`; v1 RTL fixed and archived in `legacy/rtl_v1/`.
-
-### Phase 1: Parameterized RTL Design (`34c3a07`, `52df83d`)
-- Built parameterized `alu_top` (`WIDTH` 8/16/24/32, 5 adders, 4 mul modes, 2-stage pipeline, ICG + operand isolation) and 8 standalone wrappers (`rtl/wrappers/`).
-- Yosys `0.46` `sky130_fd_sc_hd` synthesis verified across all 8 wrappers (`alu16_lp_top` maps 2 `sky130_fd_sc_hd__dlclkp_1` ICG cells).
-- Docs: [ISA.md](ISA.md), [ARCHITECTURE.md](ARCHITECTURE.md), [block_diagram.svg](block_diagram.svg).
-
-### Phase 2: Verification, Coverage & Formal Equivalence
-- **Verilator `--lint-only -Wall`**: **PASS** (8 wrappers + 16 `alu_top` parameter combos).
-- **SymbiYosys (`bitwuzla` k-induction)**: **PASS** (`0.69s`) — formally proved all 5 16-bit adders (`adder_ripple`, `adder_cla`, `adder_csel`, `adder_kogge_stone`, `adder_brent_kung`) equal `a + b + cin`.
-- **Exhaustive 8-bit (`tb/tb_alu_exhaustive8.v`, Icarus)**: **PASS** — **1,048,576** unit evaluations, `0 FAIL` (all 5 adders `x2` cin + all 3 multipliers signed/unsigned across all `256 x 256` pairs).
-- **Self-Checking Matrix (`tb/tb_alu_selfcheck.v`, Verilator)**: **PASS** — **13 configurations** x 100,000+ vectors (**1,302,057** total vectors, `0 FAIL`), 28/28 active opcodes, 5/5 flags (`Z, N, C, V, P`) both `0` and `1`, all corner classes covered.
-- **Cocotb Golden Verification (`tb/cocotb/test_alu.py`)**: **PASS** on `alu16_ripple_top`, `alu16_mul_top`, `alu16_lp_top`, and `alu16_pipe_top`.
-- **Automation & CI**: `make sim` ([scripts/run_sim.py](../scripts/run_sim.py), [Makefile](../Makefile)) and [.github/workflows/ci.yml](../.github/workflows/ci.yml).
+- **Phase 0**: Nix OpenLane `v2.3.10` + `sky130A` PDK verified; legacy synthetic artifacts moved to `legacy/`.
+- **Phase 1**: Parameterized Verilog-2005 `alu_top` (`WIDTH` 8/16/24/32, 5 adders, 4 mul modes, 2-stage pipeline, ICG + operand isolation) + 8 wrappers + [ISA.md](ISA.md), [ARCHITECTURE.md](ARCHITECTURE.md), [block_diagram.svg](block_diagram.svg).
+- **Phase 2**: Verilator `-Wall` lint (8 wrappers + 16 combos), SymbiYosys formal equivalence (`0.69s`), 8-bit exhaustive (`1,048,576` evals, `0 FAIL`), Verilator self-check (`13` configs, `1,302,057` vectors, `0 FAIL`), cocotb (`4` wrappers PASS), `make sim` + CI.
+- **Phase 3**: Clean `sky130A` GDS, GLS (`1087`–`1088 PASS, 0 FAIL`), VCD OpenSTA power, KLayout renders, and [PHYSICAL_DESIGN.md](PHYSICAL_DESIGN.md) completed for all 6 target designs:
+  - [x] `alu16_ripple_top`: `clk=6.13ns`, `WNS_tt=+1.258ns`, `fmax=205.25 MHz`, `cell_area=13,470.4 um²`, `cells=1,730`, `P_vcd=3,014.749 uW`, `DRC=0`, `LVS=0`, `Antenna=0`.
+  - [x] `alu16_cla_top`: `clk=5.22ns`, `WNS_tt=+0.8065ns`, `fmax=226.58 MHz`, `cell_area=17,874.6 um²`, `cells=2,238`, `P_vcd=4,431.247 uW`, `DRC=0`, `LVS=0`, `Antenna=0`.
+  - [x] `alu16_ks_top`: `clk=5.58ns`, `WNS_tt=+0.755ns`, `fmax=207.25 MHz`, `cell_area=22,628.0 um²`, `cells=3,813`, `P_vcd=4,786.359 uW`, `DRC=0`, `LVS=0`, `Antenna=0`.
+  - [x] `alu16_lp_top`: `clk=7.87ns`, `WNS_tt=+0.2683ns`, `fmax=131.55 MHz`, `cell_area=51,380.5 um²`, `cells=8,135`, `P_vcd=5,230.134 uW`, `DRC=0`, `LVS=0`, `Antenna=0` (and `-27.0%` total / `-62.9%` seq / `-38.8%` clock vs `alu16_mul_top` at 100 MHz, 80% idle).
+  - [x] `alu16_mul_top`: `clk=9.00ns`, `WNS_tt=+2.0712ns`, `fmax=144.32 MHz`, `cell_area=45,611.2 um²`, `cells=7,046`, `P_vcd=6,271.167 uW`, `DRC=0`, `LVS=0`, `Antenna=0`.
+  - [x] `alu16_pipe_top`: `clk=5.45ns`, `WNS_tt=+1.229ns`, `fmax=236.91 MHz`, `cell_area=45,065.7 um²`, `cells=7,098`, `P_vcd=11,708.500 uW`, `DRC=0`, `LVS=0`, `Antenna=0` (`+64.2%` `fmax` vs `alu16_mul_top`).
 
 ---
 
 ## Upcoming Phases
-- **Phase 3 (In Progress)**: OpenLane 2 RTL-to-GDS (`sky130A`) for key designs (`ripple`, `cla`, `ks`, `lp`, `mul`, `pipe`), `fmax` clock sweep, VCD/SAIF activity-based vs. vectorless power, gate-level netlist sim, KLayout layout images, `results/ppa_summary.csv`.
-- **Phase 4**: Automated sweep dataset (150–300+ runs) -> `data/ppa_dataset.csv` & `docs/DATA_DICTIONARY.md`.
+- **Phase 4**: Automated sweep dataset (OpenLane `sky130A` synthesis/PnR sweep across `WIDTH x ADDER x MUL x PIPE x LP x UTIL x CLK`) -> `data/ppa_dataset.csv` & `docs/DATA_DICTIONARY.md`.
 - **Phase 5**: Leak-free ML modeling + SHAP explainability + CLI predictor.
-- **Phase 6**: Final `README.md`, `VERIFICATION.md`, `PHYSICAL_DESIGN.md`, `ML_REPORT.md`, `RESUME_BULLETS.md`, `LICENSE`.
+- **Phase 6**: Final `README.md`, `VERIFICATION.md`, `ML_REPORT.md`, `RESUME_BULLETS.md`, `LICENSE`.

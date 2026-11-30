@@ -26,7 +26,12 @@ sim:
 	$(PYTHON) scripts/run_sim.py
 
 pd:
-	@echo "Phase 3 OpenLane 2 RTL-to-GDS runner will be wired in scripts/run_pd.py"
+ifdef DESIGN
+	$(PYTHON) scripts/run_pd.py --designs $(DESIGN) --jobs $(if $(JOBS),$(JOBS),8)
+else
+	$(PYTHON) scripts/run_pd.py --designs alu16_ripple_top alu16_cla_top alu16_ks_top alu16_lp_top alu16_mul_top alu16_pipe_top --jobs $(if $(JOBS),$(JOBS),8)
+endif
+	$(PYTHON) scripts/parse_ppa.py
 
 dataset:
 	@echo "Phase 4 sweep dataset generator will be wired in scripts/sweep_ppa.py"

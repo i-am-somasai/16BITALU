@@ -1,0 +1,7 @@
+design,architecture,WIDTH,clock_period_ns,utilization_pct,core_area_um2,cell_area_um2,cell_count,WNS_tt_ns,TNS_tt_ns,WNS_ss_ns,dynamic_power_uw,leakage_power_uw,total_power_uw,activity_dynamic_uw,activity_leakage_uw,activity_total_uw,max_frequency_mhz,drc_errors,lvs_errors,antenna_violations,gls_pass,gls_fail
+alu16_ripple_top,ripple_none,16,6.13,59.86,22502.8,13470.4,1730,1.258,0,-3.2106,2145.999,0.00839,2146.007,3014.74,0.00826,3014.749,205.25,0,0,0,1087,0
+alu16_cla_top,cla_none,16,5.22,61.94,28857.7,17874.6,2238,0.8065,0,-3.342,3097.369,0.01036,3097.38,4431.237,0.0102,4431.247,226.58,0,0,0,1087,0
+alu16_ks_top,kogge_stone_none,16,5.58,63.77,35482.8,22628,3813,0.755,0,-3.6608,3330.511,0.01036,3330.522,4786.349,0.01017,4786.359,207.25,0,0,0,1087,0
+alu16_lp_top,cla_wallace_lp,16,7.87,53.21,96565.1,51380.5,8135,0.2683,0,-7.0289,1660.015,0.0266,1660.042,5230.108,0.02588,5230.134,131.55,0,0,0,1087,0
+alu16_mul_top,kogge_stone_wallace,16,9.0,51.93,87829.2,45611.2,7046,2.0712,0,-4.3308,3836.273,0.02513,3836.297,6271.142,0.02495,6271.167,144.32,0,0,0,1087,0
+alu16_pipe_top,kogge_stone_wallace_pipe2,16,5.45,51.87,86888.3,45065.7,7098,1.229,0,-2.7267,6759.235,0.02461,6759.26,11708.474,0.02449,11708.5,236.91,0,0,0,1088,0
