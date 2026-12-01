@@ -12,8 +12,8 @@ All verification suites are automated by [`scripts/run_sim.py`](../scripts/run_s
 | **Formal Equivalence** | SymbiYosys (`tb/formal/equiv_adders.sby`) | All 5 structural adders (`ripple`, `cla`, `csel`, `kogge_stone`, `brent_kung`) vs `{1'b0, a} + {1'b0, b} + cin` | **PASS** (`k`-induction) | 0.75 s |
 | **8-bit Exhaustive** | Icarus Verilog (`tb/tb_alu_exhaustive8.v`) | All `256 x 256 x 2 x 8` input/opcode combinations across 5 adders + 3 signed/unsigned multipliers | **1,048,576 PASS, 0 FAIL** | 65.20 s |
 | **Self-Checking Regression** | Verilator (`tb/tb_alu_selfcheck.v`) | 13 parameterized configs (`WIDTH` 8, 16, 24, 32; all adders, Array/Wallace/Booth multipliers, `PIPELINE`, `LOW_POWER`) | **1,302,057 PASS, 0 FAIL** | ~1.4 s |
-| **Golden Model (`cocotb`)** | `cocotb 2.1.0` + Python reference (`tb/cocotb/`) | 4 promoted top-level wrappers (`alu16_ripple_top`, `alu16_mul_top`, `alu16_lp_top`, `alu16_pipe_top`) | **4/4 PASS** | 85.05 s |
-| **Gate-Level Simulation** | Icarus Verilog (`tb/tb_gls.v`) + `sky130_fd_sc_hd` cells | 6 Phase 3 promoted designs (1,087/1,088 vectors each) + 53 Batch 1/2 routed sweeps | **59/59 routed PASS (`0 FAIL`)** | — |
+| **Golden Model (`cocotb`)** | `cocotb 2.1.0` + Python reference (`tb/cocotb/`) | 4 top-level wrappers (`alu16_ripple_top`, `alu16_mul_top`, `alu16_lp_top`, `alu16_pipe_top`) | **4/4 PASS** | 85.05 s |
+| **Gate-Level Simulation** | Icarus Verilog (`tb/tb_gls.v`) + `sky130_fd_sc_hd` cells | 6 closed 16-bit layouts (1,087/1,088 vectors each) + 53 routed sweep runs | **59/59 routed PASS (`0 FAIL`)** | — |
 | **Extended Random GLS** | Icarus Verilog (`tb/tb_gls.v`, `NUM_RAND=12000`) | `alu16_ripple_top` (`12,087 PASS`) & `alu16_pipe_top` (`12,088 PASS`) | **24,175 PASS, 0 FAIL** | — |
 
 ---

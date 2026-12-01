@@ -1,10 +1,10 @@
-# Phase 5: ML Post-Route PPA Estimation Report (`sky130A`)
+# Post-Route PPA Estimation Report (`sky130A`)
 
 This report documents dataset preparation, leak-free `design_id` grouped validation, baseline comparisons, Leave-One-Family-Out (LOFO) generalization, SHAP/permutation explainability, and physical failure findings across OpenLane 2 (`sky130A`) ALU runs.
 
 ---
 
-## 1. Data Preparation & Audit (`ml/prepare_data.py` -> `data/ml_table.csv`)
+## 1. Data Preparation & Dataset Summary (`ml/prepare_data.py` -> `data/ml_table.csv`)
 
 The raw dataset ([`data/ppa_dataset.csv`](../data/ppa_dataset.csv), `267` rows × `85` columns) contains `67` full post-route (`openlane_pnr`) runs across `43` unique `(WIDTH, adder, mul, PIPELINE, LOW_POWER)` `design_id`s plus `200` synthesis-stage (`synth_only`) rows.
 
@@ -38,29 +38,29 @@ The raw dataset ([`data/ppa_dataset.csv`](../data/ppa_dataset.csv), `267` rows �
 
 ---
 
-## 3. Primary Evaluation Results (Repeated `5x5` GroupKFold CV & 20% Holdout)
+## 3. Primary Evaluation Results (Repeated `3x5` GroupKFold CV & 20% Holdout)
 
 ![CV Comparison Chart](../ml/outputs/task1_vs_task2_mape.png)
 
 | Task / Feature Set | Target | `n` | Mean Baseline MAPE | Ratio Baseline MAPE (± std) | Best ML Model | Best ML MAPE (± std) | Best ML R² (± std) | MAE / RMSE | Beats Ratio Baseline? | Held-Out MAPE (`n_te=10`) | Clean-Only MAPE (`n=38`) |
 |---|---|---:|---:|---:|---|---:|---:|---:|:---:|---:|---:|
-| **Task 1 (`set_a`)** | `stdcell_area_um2` | 67 | 52.39% | 6.93% ± 1.34% | `gbr` | **16.41% ± 4.11%** | 0.774 ± 0.094 | 4,440 / 7,603 um² | **No** | 11.41% | 24.01% |
-| **Task 1 (`set_a`)** | `cell_count` | 67 | 58.03% | 7.82% ± 1.85% | `mlp` | **17.75% ± 5.17%** | 0.828 ± 0.097 | 689 / 1,047 | **No** | 19.32% | 23.56% |
-| **Task 1 (`set_a`)** | `pwr_100mhz_vcd_tot_uw` | 59 | 47.39% | 13.63% ± 3.51% | `mlp` | **13.72% ± 4.17%** | 0.797 ± 0.162 | 469 / 780 uW | Mixed (`log_rmse` yes, MAPE no) | 14.98% | 19.92% |
-| **Task 1 (`set_a`)** | `crit_path_delay_tt_ns` | 67 | 30.93% | 11.63% ± 2.48% | `mlp` | **11.73% ± 2.94%** | 0.799 ± 0.219 | 1.008 / 1.586 ns | **No** | 17.28% | 15.41% |
-| **Task 1 (`set_a`)** | `delay_norm_synth` | 67 | 11.47% | 11.63% ± 2.48% | `ridge` | **10.59% ± 2.78%** | -0.130 ± 0.868 | 0.089 / 0.113 | Yes (tiny gain) | 6.15% | 10.71% |
-| **Task 2 (`set_b`)** | `stdcell_area_um2` | 67 | 52.39% | 6.93% ± 1.34% | **`lasso`** | **4.63% ± 1.13%** | **0.969 ± 0.020** | **1,375 / 2,506 um²** | **Yes** | **4.90%** | **4.10%** |
-| **Task 2 (`set_b`)** | `cell_count` | 67 | 58.03% | 7.82% ± 1.85% | **`ridge`** | **6.07% ± 2.12%** | **0.963 ± 0.045** | **258 / 424** | **Yes** | **4.81%** | **9.50%** |
-| **Task 2 (`set_b`)** | `pwr_100mhz_vcd_tot_uw` | 59 | 47.39% | 13.63% ± 3.51% | **`lasso`** | **7.23% ± 1.67%** | **0.909 ± 0.110** | **232 / 386 uW** | **Yes (~47% cut)** | **7.20%** | **5.40%** |
-| **Task 2 (`set_b`)** | `crit_path_delay_tt_ns` | 67 | 30.93% | 11.63% ± 2.48% | **`lasso`** | **9.01% ± 1.99%** | **0.813 ± 0.175** | **0.957 / 1.901 ns** | **Yes** | **7.41%** | **7.49%** |
-| **Task 2 (`set_b`)** | `delay_norm_synth` | 67 | 11.47% | 11.63% ± 2.48% | **`mlp`** | **7.27% ± 2.22%** | **0.425 ± 0.414** | **0.061 / 0.081** | **Yes** | **4.90%** | **8.86%** |
+| **Task 1 (`set_a`)** | `stdcell_area_um2` | 67 | 52.18% | 6.88% ± 1.43% | `gbr` | **16.50% ± 3.30%** | 0.786 ± 0.104 | 4,385 / 7,457 um² | **No** | 11.41% | 24.01% |
+| **Task 1 (`set_a`)** | `cell_count` | 67 | 57.67% | 7.79% ± 2.18% | `mlp` | **18.45% ± 4.88%** | 0.804 ± 0.110 | 723 / 1,117 | **No** | 19.32% | 23.56% |
+| **Task 1 (`set_a`)** | `pwr_100mhz_vcd_tot_uw` | 59 | 47.32% | 13.74% ± 3.34% | `mlp` | **14.86% ± 4.53%** | 0.784 ± 0.148 | 504 / 828 uW | Mixed (`log_rmse` yes, MAPE no) | 14.98% | 19.92% |
+| **Task 1 (`set_a`)** | `crit_path_delay_tt_ns` | 67 | 30.58% | 11.66% ± 2.29% | `mlp` | **11.55% ± 2.83%** | 0.837 ± 0.169 | 0.993 / 1.578 ns | Marginal (within std) | 17.28% | 15.41% |
+| **Task 1 (`set_a`)** | `delay_norm_synth` | 67 | 11.42% | 11.66% ± 2.29% | `ridge` | **10.64% ± 2.60%** | -0.013 ± 0.245 | 0.089 / 0.113 | Yes (tiny gain) | 6.15% | 10.71% |
+| **Task 2 (`set_b`)** | `stdcell_area_um2` | 67 | 52.18% | 6.88% ± 1.43% | **`lasso`** | **4.73% ± 1.28%** | **0.969 ± 0.019** | **1,434 / 2,612 um²** | **Yes** | **4.90%** | **4.10%** |
+| **Task 2 (`set_b`)** | `cell_count` | 67 | 57.67% | 7.79% ± 2.18% | **`ridge`** | **6.02% ± 2.01%** | **0.965 ± 0.043** | **253 / 419** | **Yes** | **4.81%** | **9.50%** |
+| **Task 2 (`set_b`)** | `pwr_100mhz_vcd_tot_uw` | 59 | 47.32% | 13.74% ± 3.34% | **`lasso`** | **7.14% ± 1.93%** | **0.919 ± 0.116** | **226 / 361 uW** | **Yes (~48% cut)** | **7.20%** | **5.40%** |
+| **Task 2 (`set_b`)** | `crit_path_delay_tt_ns` | 67 | 30.58% | 11.66% ± 2.29% | **`lasso`** | **9.31% ± 2.08%** | **0.803 ± 0.183** | **0.982 / 2.015 ns** | **Yes** | **7.41%** | **7.49%** |
+| **Task 2 (`set_b`)** | `delay_norm_synth` | 67 | 11.42% | 11.66% ± 2.29% | **`mlp`** | **7.32% ± 2.24%** | **0.470 ± 0.153** | **0.061 / 0.081** | **Yes** | **4.90%** | **8.86%** |
 
 ![Out-of-Fold Set B Parity Plots](../ml/outputs/parity_set_b.png)
 
 ### Key Observations & Honest Failures vs. Baselines
-1. **Why log-linear (`Lasso` / `Ridge`) beats trees (`RF` / `GBR` / `LGBM`)**: Across `n=59–67` rows spanning `~10x` in physical scale (`5,962–95,174 um²`), axis-aligned trees (`RF`: `9.40%` area MAPE, `11.07%` power MAPE; `GBR`: `9.08%` area, `10.57%` power; `LGBM`: `10.36%` area, `11.86%` power) **lose** to the synthesis `ratio_baseline` (`6.93%` area, `7.82%` cells) because tree leaf means cannot smoothly extrapolate beyond training width bounds. Regularized log-linear regression (`Lasso` / `Ridge`) learns multiplicative scaling `target = synth * exp(delta)` cleanly.
-2. **Pre-synthesis config alone (`set_a`) does NOT beat the synthesis ratio baseline**: Even though `set_a` improves massively over `mean_baseline` (`52.4% -> 16.4%`), OpenLane's `~8–60s` PrePNR synthesis already captures combinatorial/Booth/Wallace gate explosion far better than 9 raw RTL flags alone.
-3. **Clean-only vs. All-status sensitivity**: On `clean`-only (`n=38`), `set_b` area (`4.10%` vs `4.63%`) and power (`5.40%` vs `7.23%`) improve slightly due to excluding high-antenna/early-abort outliers, whereas `cells` (`9.50%` vs `6.07%`) and `set_a` degrade due to losing nearly half the groups (`25` vs `43` designs).
+1. **Why log-linear (`Lasso` / `Ridge`) beats trees (`RF` / `GBR` / `LGBM`)**: Across `n=59–67` rows spanning `~10x` in physical scale (`5,962–95,174 um²`), axis-aligned trees (`RF`, `GBR`, `LGBM`) struggle to extrapolate smoothly beyond seen width bounds (`9%–12%` CV MAPE on area/cells/power) and **lose** to the synthesis `ratio_baseline` (`6.88%` area, `7.79%` cells). Regularized log-linear regression (`Lasso` / `Ridge`) learns multiplicative scaling `target = synth * exp(delta)` cleanly (`4.73%` area, `6.02%` cells, `7.14%` power).
+2. **Pre-synthesis config alone (`set_a`)**: Even though `set_a` improves sharply over `mean_baseline` (`52.2% -> 16.5%`), OpenLane's PrePNR synthesis (`mean 17.3 s`) already captures combinatorial/Booth/Wallace gate explosion far better than 9 raw RTL flags alone.
+3. **Clean-only vs. All-status sensitivity**: On `clean`-only (`n=38`), `set_b` area (`4.10%` vs `4.73%`) and power (`5.40%` vs `7.14%`) improve slightly due to excluding high-antenna/early-abort outliers, whereas `cells` (`9.50%` vs `6.02%`) and `set_a` degrade due to losing nearly half the groups (`25` vs `43` designs).
 
 ---
 
@@ -87,13 +87,13 @@ The raw dataset ([`data/ppa_dataset.csv`](../data/ppa_dataset.csv), `267` rows �
 2. **Cell Count (`Ridge`, Set B)**: Driven by `log_synth_cells` (`12.2%`), `log_synth_area` (`11.8%`), `log_synth_pwr_100mhz` (`7.7%`), and `nl_fanout_mean` (`5.6%`). Held-out permutation importance also surfaces `synth_cap_vios` (`+0.122`) and `synth_slew_vios` (`+0.053`), reflecting OpenROAD buffer cloning to resolve pre-PnR electrical violations.
 3. **100 MHz VCD Power (`Lasso`, Set B)**: **`log_synth_area` (`41.6%`)** is roughly twice as important as `log_synth_pwr_100mhz` (`20.5%`), followed by `log_synth_cells` (`12.2%`) and `nl_fanout_mean`/`nl_fanout_max` (`9.2%` combined). Because vectorless OpenSTA systematically mis-estimates clock-gated cells (Section 6), silicon cell/wire area is a more faithful predictor of physical switching capacitance.
 4. **TT Critical Delay (`Lasso`, Set B) & `delay_norm` (`MLP`)**: Delay is dominated by `log_synth_delay` (`68.3%`), **`CLOCK_PERIOD_ns` (`23.5%`)**, and **`nl_latches` (`7.0%`, ICG clock-gating latch)**. The `23.5%` share on `CLOCK_PERIOD_ns` confirms OpenROAD's bounded-optimization behavior (resizing/buffering stops as soon as `WNS_tt >= 0`). Normalized `delay_norm` (`MLP`) relies on pre-PnR slack (`synth_wns_ss_ns` `11.7%`, `synth_wns_tt_ns` `11.2%`) and `synth_fanout_vios` (`10.8%`).
-5. **What `SYNTH_STRATEGY` CAN and CANNOT Separate**: Although Batch 2 (`n=186` LHS) balanced `AREA 0`, `AREA 2`, `DELAY 1`, and `DELAY 4` orthogonally across `clock_mult` (`~1.0x/1.3x/1.8x`), in the full `67`-row PnR table Batch 1 + Phase 3 contributed `20` `DELAY 1` runs, `0` `AREA 2` runs, and tighter target clocks on `DELAY 4` (median `6.80 ns` vs `11.13 ns` on `AREA 2`). Consequently, `SYNTH_STRATEGY` dummies carry minor SHAP share (`< 2%`) globally and no causal claim should be drawn across all 67 PnR rows beyond pre-PnR synthesis-stage strategy separation (`50/50` multi-run groups differing cleanly).
+5. **What `SYNTH_STRATEGY` CAN and CANNOT Separate**: Although Batch 2 (`n=186` LHS) balanced `AREA 0`, `AREA 2`, `DELAY 1`, and `DELAY 4` orthogonally across `clock_mult` (`~1.0x/1.3x/1.8x`), in the full `67`-row PnR table Batch 1 + baseline runs contributed `20` `DELAY 1` runs, `0` `AREA 2` runs, and tighter target clocks on `DELAY 4` (median `6.80 ns` vs `11.13 ns` on `AREA 2`). Consequently, `SYNTH_STRATEGY` dummies carry minor SHAP share (`< 2%`) globally and no causal claim should be drawn across all 67 PnR rows beyond pre-PnR synthesis-stage strategy separation (`50/50` multi-run groups differing cleanly).
 
 ---
 
-## 6. Additional Physical Finding: `LOW_POWER=1` Hold Skew & Vectorless Power Bias
+## 6. Additional Physical Finding: `LOW_POWER=1` Hold Violations & Vectorless Power Bias
 
 ![LP Hold and Power Diagnostic](../ml/outputs/lp_hold_and_vcd_power.png)
 
-- **ICG Hold Skew (`10 / 11` negative `hold_tt_ns`)**: Across all `LOW_POWER=0` runs (`n=56`), **`0 / 56`** had negative TT hold slack (`min = 0.0000 ns`). Across `LOW_POWER=1` runs (`n=11`), **`10 / 11`** (all 10 Batch 2 runs; only custom-closed Phase 3 `alu16_lp_top` passed) failed TT hold at step `75-misc-reportmanufacturability` with **`-0.0019` to `-0.0198 ns`** (`median = -0.0081 ns`). Root cause: inserting the `sky130_fd_sc_hd__dlclkp_1` integrated clock-gating cell introduces clock-tree arrival skew between gated operand/multiplier flip-flops and ungated valid/output flip-flops that OpenLane's default TT hold buffer margin fails to close reliably. Recorded strictly as a hardware finding (not leaked as an ML feature).
+- **`LOW_POWER=1` Hold Violations (`10 / 11` negative `hold_tt_ns`)**: Across all `LOW_POWER=0` runs (`n=56`), **`0 / 56`** had negative TT hold slack (`min = 0.0000 ns`). Across `LOW_POWER=1` runs (`n=11`), **`10 / 11`** (all 10 Batch 2 runs; only the separately tuned 16-bit `alu16_lp_top` baseline passed) failed TT hold at step `75-misc-reportmanufacturability` with **`-0.0019` to `-0.0198 ns`** (`median = -0.0081 ns`). This is likely clock-gating latency skew caused by inserting the `sky130_fd_sc_hd__dlclkp_1` cell under the default sweep flow/CTS settings (since `alu16_lp_top` closed hold when tuned independently; not proved as a controlled variable in the sweep). Recorded strictly as a hardware finding (not used as an ML feature).
 - **Vectorless vs. VCD Power Misestimation**: On `LOW_POWER=0` (`n=49`), OpenLane vectorless power tracks 100 MHz VCD total power (`med vec / VCD = 0.968`). On `LOW_POWER=1` (`n=10`), vectorless OpenSTA assigns low static default toggle probabilities past the ICG cell (`med pwr_vec_uw = 627.8 uW`, `med synth_power_vec_uw = 372.5 uW`) while identical-stimulus 100 MHz VCD total power has median **`2,903.6 uW`** (`med vec / VCD = 0.321` — a **`~3.1x` under-estimate**).

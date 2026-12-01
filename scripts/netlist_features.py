@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Extract synthesis, structural netlist topology, RTL submodule cell counts,
-and VCD switching-activity statistics for the Phase 4 ML PPA dataset.
+and VCD switching-activity statistics for the PPA dataset.
 """
 
 import json

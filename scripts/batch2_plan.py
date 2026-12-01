@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Phase 4 Batch 2 Experiment Planner (Seed = 42).
+Batch 2 Experiment Planner (Seed = 42).
 
 1. Calibrates baseline PrePNR critical-path delays (`--to OpenROAD.STAPrePNR`
    once per unique architecture tuple) stored in data/baseline_delays.json.

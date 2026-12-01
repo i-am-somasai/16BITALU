@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """
-Phase 4 Automated & Resumable PPA Dataset Sweep Runner (Batch 1 & Batch 2).
+Automated & Resumable PPA Dataset Sweep Runner (Batch 1 & Batch 2).
 
 Supports:
-- Schema upgrade & backfill (Batch 1 standalone provenance, Phase 3 promoted ingestion)
+- Schema upgrade & backfill (Batch 1 standalone provenance, closed 16-bit baseline ingestion)
 - OpenLane synthesis-stage (`--to OpenROAD.STAPrePNR`) baseline calibration & sweeps
 - Full OpenLane 2 RTL-to-GDS + GLS + 100 MHz identical-stimulus VCD power + toggle stats
 - Netlist structural & RTL submodule feature extraction
@@ -484,7 +484,7 @@ def write_status_md(
 
 
 def ingest_phase3_rows(done_keys: set[tuple[str, str]], struct_cache: dict[str, dict]):
-    """Ingest the 6 promoted Phase 3 designs cleanly into data/ppa_dataset.csv."""
+    """Ingest the 6 closed 16-bit baseline designs cleanly into data/ppa_dataset.csv."""
     # Map elapsed_s from raw_runs.csv if available
     raw_elapsed = {}
     if RAW_RUNS_CSV.exists():
@@ -608,7 +608,7 @@ def ingest_phase3_rows(done_keys: set[tuple[str, str]], struct_cache: dict[str, 
         added += 1
         print(f"  [PHASE3 INGEST] {tag}: status={row['status']} area={row['stdcell_area_um2']} P100={row['pwr_100mhz_vcd_tot_uw']} act={row.get('vcd_activity_factor')}", flush=True)
     if added:
-        print(f"Ingested {added} Phase 3 promoted designs into {DATA_CSV.name}.", flush=True)
+        print(f"Ingested {added} closed baseline designs into {DATA_CSV.name}.", flush=True)
 
 
 def calibrate_baselines(jobs: int) -> dict[str, float]:
@@ -720,7 +720,7 @@ def main():
     ap.add_argument("--jobs", type=int, default=8)
     ap.add_argument("--budget-s", type=int, default=1500, help="Per-PnR run wall timeout (default 25 min = 1500s)")
     ap.add_argument("--max-wall-s", type=int, default=35400, help="Campaign max wall time safety stop (default 9h50m < 10h)")
-    ap.add_argument("--prepare-only", action="store_true", help="Upgrade CSV, ingest Phase 3, calibrate baselines & generate sweep_plan.csv then exit")
+    ap.add_argument("--prepare-only", action="store_true", help="Upgrade CSV, ingest baseline runs, calibrate delays & generate sweep_plan.csv then exit")
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args()
 

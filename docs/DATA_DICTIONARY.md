@@ -1,6 +1,6 @@
-# Phase 4 PPA Dataset Data Dictionary
+# PPA Dataset Data Dictionary
 
-Schema reference for [ppa_dataset.csv](../data/ppa_dataset.csv), [raw_runs.csv](../data/raw_runs.csv), and [sweep_plan.csv](../data/sweep_plan.csv). Note: all documents here describe schema definitions, units, and provenance only (no experimental result claims).
+Schema reference for [ppa_dataset.csv](../data/ppa_dataset.csv), [raw_runs.csv](../data/raw_runs.csv), and [sweep_plan.csv](../data/sweep_plan.csv). Note: all documents here describe schema definitions, units, and provenance only.
 
 ## 1. Provenance & Experiment Design Columns (`ppa_dataset.csv`)
 
@@ -9,10 +9,10 @@ Schema reference for [ppa_dataset.csv](../data/ppa_dataset.csv), [raw_runs.csv](
 | `run_tag` | Unique configuration/run identifier (`_relaxed` suffix if retried after stall/timeout; `_olsyn` suffix for OpenLane re-synthesis of Batch 1 configs) | string | Planner / CLI | All rows |
 | `batch` | Collection batch identifier (`batch1`, `phase3`, `batch2`) | enum | Runner | All rows |
 | `source` | Granular origin tag (`batch1`, `phase3`, `batch1_resynth`, `batch2`) | enum | Planner / Runner | All rows |
-| `synth_source` | Synthesis extraction origin (`standalone` for initial Batch 1 Yosys+STA script; `openlane` for OpenLane steps `06`+`12` / Phase 3) | enum | Runner | All rows |
+| `synth_source` | Synthesis extraction origin (`standalone` for initial Batch 1 Yosys+STA script; `openlane` for OpenLane steps `06`+`12` / 16-bit closed runs) | enum | Runner | All rows |
 | `flow_version` | Physical flow configuration version (`ol2_v1`: OpenLane 2.3.10 + `sky130A`, `HEURISTIC_ANTENNA_THRESHOLD=130`, `GPL/DPL_CELL_PADDING=1`) | enum | Runner | All rows |
 | `flow_stage` | Stage represented by the row (`synth_only` or `openlane_pnr`) | enum | Runner | All rows |
-| `design` | Verilog top-level module name (`alu_sweep_top` for parameterized sweeps; `alu16_*_top` for Phase 3 promoted designs) | string | Config / Runner | All rows |
+| `design` | Verilog top-level module name (`alu_sweep_top` for parameterized sweeps; `alu16_*_top` for 16-bit baseline designs) | string | Config / Runner | All rows |
 
 ## 2. RTL Parameters & Physical Knobs (`ppa_dataset.csv`, `sweep_plan.csv`)
 
@@ -26,9 +26,9 @@ Schema reference for [ppa_dataset.csv](../data/ppa_dataset.csv), [raw_runs.csv](
 | `PIPELINE` | Pipeline register insertion (`0`: 2-cycle unpipelined; `1`: 3-cycle pipelined) | binary (`0`/`1`) | Design config | All rows |
 | `LOW_POWER` | Operand isolation + ICG clock-gating enable (`0`: off; `1`: on) | binary (`0`/`1`) | Design config | All rows |
 | `FP_CORE_UTIL` | Requested floorplan core utilization target | % (`30`–`65`) | OpenLane config / LHS plan | All rows |
-| `PL_TARGET_DENSITY_PCT` | Requested global placement target density (`FP_CORE_UTIL+10` in Batch 1/Phase 3; independent orthogonal LHS in Batch 2) | % (`40`–`88`) | OpenLane config / LHS plan | All rows |
-| `clock_mult` | Ratio `CLOCK_PERIOD_ns / baseline_prep_delay_ns` (`~1.0`, `1.3`, `1.8` in Batch 2; actual ratio for Phase 3/resynth) | dimensionless ratio | Planner / Calibration | Batch 2, Phase 3 |
-| `baseline_prep_delay_ns` | Baseline TT PrePNR critical delay measured once per `(WIDTH, ADDER_ARCH, MUL_ARCH, PIPELINE, LOW_POWER)` at nominal 20 ns `DELAY 1` | ns | `data/baseline_delays.json` | Batch 2, Phase 3 |
+| `PL_TARGET_DENSITY_PCT` | Requested global placement target density (`FP_CORE_UTIL+10` in Batch 1 & closed 16-bit baselines; independent orthogonal LHS in Batch 2) | % (`40`–`88`) | OpenLane config / LHS plan | All rows |
+| `clock_mult` | Ratio `CLOCK_PERIOD_ns / baseline_prep_delay_ns` (`~1.0`, `1.3`, `1.8` in Batch 2; actual ratio for closed 16-bit baselines & resynth) | dimensionless ratio | Planner / Calibration | Batch 2 & 16-bit closed baselines |
+| `baseline_prep_delay_ns` | Baseline TT PrePNR critical delay measured once per `(WIDTH, ADDER_ARCH, MUL_ARCH, PIPELINE, LOW_POWER)` at nominal 20 ns `DELAY 1` | ns | `data/baseline_delays.json` | Batch 2 & 16-bit closed baselines |
 | `CLOCK_PERIOD_ns` | Target clock constraint `T_clk` supplied to OpenROAD/Yosys | ns | Design config / LHS plan | All rows |
 | `SYNTH_STRATEGY` | Yosys/ABC synthesis strategy (`AREA 0`, `AREA 2`, `DELAY 1`, `DELAY 4`) | enum | OpenLane config | All rows |
 
@@ -96,11 +96,11 @@ Schema reference for [ppa_dataset.csv](../data/ppa_dataset.csv), [raw_runs.csv](
 | `pwr_100mhz_vcd_leak_uw` | Static leakage power under 100 MHz VCD evaluation (secondary) | uW | OpenSTA + SPEF + 100 MHz VCD | `openlane_pnr` (with GLS/SPEF) |
 | `pwr_100mhz_vcd_tot_uw` | **Primary normalized total power label**: identical-stimulus VCD total power at 100 MHz (`10.0 ns`) | uW | OpenSTA + SPEF + 100 MHz VCD | `openlane_pnr` (with GLS/SPEF) |
 | `energy_per_op_100mhz_pj` | Energy per clock cycle at 100 MHz (`pwr_100mhz_vcd_tot_uw * 0.01`) | pJ | Computed | `openlane_pnr` (with GLS/SPEF) |
-| `vcd_nets_tracked` | Number of VCD signal identifiers monitored inside DUT (`tb_gls/dut`) | count | 100 MHz VCD (`parse_vcd_toggles`) | Phase 3 & Batch 2 PnR |
-| `vcd_sim_time_ns` | Total simulated duration of the representative VCD | ns | 100 MHz VCD | Phase 3 & Batch 2 PnR |
-| `vcd_toggle_count` | Cumulative bit transitions observed across DUT signals in the 100 MHz VCD | bit flips | 100 MHz VCD | Phase 3 & Batch 2 PnR |
-| `vcd_toggle_rate_per_ns` | Mean bit-toggle rate (`vcd_toggle_count / vcd_sim_time_ns`) | transitions/ns | 100 MHz VCD | Phase 3 & Batch 2 PnR |
-| `vcd_activity_factor` | Normalized toggle activity per net per 10 ns clock cycle | flips/(net·cycle) | 100 MHz VCD | Phase 3 & Batch 2 PnR |
+| `vcd_nets_tracked` | Number of VCD signal identifiers monitored inside DUT (`tb_gls/dut`) | count | 100 MHz VCD (`parse_vcd_toggles`) | Baseline & Batch 2 PnR |
+| `vcd_sim_time_ns` | Total simulated duration of the representative VCD | ns | 100 MHz VCD | Baseline & Batch 2 PnR |
+| `vcd_toggle_count` | Cumulative bit transitions observed across DUT signals in the 100 MHz VCD | bit flips | 100 MHz VCD | Baseline & Batch 2 PnR |
+| `vcd_toggle_rate_per_ns` | Mean bit-toggle rate (`vcd_toggle_count / vcd_sim_time_ns`) | transitions/ns | 100 MHz VCD | Baseline & Batch 2 PnR |
+| `vcd_activity_factor` | Normalized toggle activity per net per 10 ns clock cycle | flips/(net·cycle) | 100 MHz VCD | Baseline & Batch 2 PnR |
 | `gls_pass` | Gate-level verification passing test vector count (`tb_gls`) | count | `iverilog` + `vvp` | `openlane_pnr` (with GLS) |
 | `gls_fail` | Gate-level verification failing test vector count (`0` expected) | count | `iverilog` + `vvp` | `openlane_pnr` (with GLS) |
 | `drc_errors` | Final Magic + KLayout DRC violation count | count | Signoff DRC | `openlane_pnr` |
@@ -114,7 +114,7 @@ Schema reference for [ppa_dataset.csv](../data/ppa_dataset.csv), [raw_runs.csv](
 
 ## 6. Auxiliary Files
 
-- **`data/raw_runs.csv`**: Run-level historical ledger across Phase 3 (including pruned/superseded/failed trials) and Phase 4 full PnR sweeps; mirrors `archive_runs.RAW_FIELDS`.
+- **`data/raw_runs.csv`**: Run-level historical ledger across initial 16-bit tuning trials (including pruned/superseded/failed runs) and multi-width sweep PnR runs; mirrors `archive_runs.RAW_FIELDS`.
 - **`data/sweep_plan.csv`**: Reproducible fixed-seed (`SEED=42`) stratified Latin-Hypercube Sampling design for Batch 2, containing planned knobs, clock multiples (`clock_mult`), baseline delays (`baseline_prep_delay_ns`), and estimated runtimes (`est_wall_s`).
 
 ## 7. Prepared ML Dataset (`data/ml_table.csv`)

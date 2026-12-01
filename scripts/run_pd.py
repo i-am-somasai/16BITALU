@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Phase 3 OpenLane 2 RTL-to-GDS, gradual fmax sweep, GLS, VCD power, and KLayout render driver."""
+"""OpenLane 2 RTL-to-GDS, gradual fmax sweep, GLS, VCD power, and KLayout render driver."""
 import argparse
 import csv
 import json

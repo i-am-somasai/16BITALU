@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Phase 5 Step 0: Prepare leak-free ML dataset (data/ml_table.csv) from data/ppa_dataset.csv.
+"""Prepare leak-free ML dataset (data/ml_table.csv) from data/ppa_dataset.csv.
 
 Reads data/ppa_dataset.csv in read-only mode, filters to openlane_pnr rows (n=67),
 backfills Batch 1 PnR rows' synthesis/netlist/baseline columns from matching
 `_olsyn` OpenLane synthesis rows so every PnR row uses `synth_source_used=openlane`,
 constructs `design_id` and `design_family`, computes log targets (leaving missing VCD
-power as NaN), and prints a complete data audit.
+power as NaN), and prints a complete data summary.
 """
 
 from __future__ import annotations

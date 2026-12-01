@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Phase 5 Step 1: CLI & library predictor for ALU PPA estimation (sky130A).
+"""CLI & library predictor for ALU PPA estimation (sky130A).
 
 Supports:
   - Task 1 (Set A): Pure RTL + OpenLane physical config -> predicted Area, Cells, Power, TT Delay

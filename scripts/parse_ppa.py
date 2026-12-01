@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Parse promoted OpenLane 2 signoff & OpenSTA reports into results/ppa_summary.csv."""
+"""Parse closed OpenLane 2 signoff & OpenSTA reports into results/ppa_summary.csv."""
 import csv
 import json
 import re

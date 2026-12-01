@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Phase 5 Step 1: Train, tune, and evaluate ML PPA models vs baselines with GroupKFold.
+"""Train, tune, and evaluate ML PPA models vs baselines with GroupKFold.
 
 Enforces `design_id` grouping across ALL validation splits (zero shared designs
 between train and validation/test), `n_jobs <= 2`, and strict pre-PnR feature hygiene.

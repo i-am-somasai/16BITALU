@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Unified Phase 2 Verification Runner (lint, formal, exhaustive 8-bit, 100k+ per arch, cocotb)."""
+"""Unified Verification Runner (lint, formal, exhaustive 8-bit, 100k+ per arch, cocotb)."""
 import argparse
 import os
 import re
@@ -183,7 +183,7 @@ def main():
 
     report_path = SIM_DIR / "verification_report.txt"
     with open(report_path, "w") as f:
-        f.write("16BITALU Phase 2 Verification Summary\n")
+        f.write("16BITALU Functional Verification Summary\n")
         f.write("=====================================\n")
         f.write(f"{lint_msg}\n{formal_msg}\n{ex8_msg}\n")
         for line in cocotb_msgs:

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Phase 5 Step 1: Model diagnostics, SHAP & permutation explainability, and plots."""
+"""Model diagnostics, SHAP & permutation explainability, and plots."""
 
 from __future__ import annotations
 
@@ -162,7 +162,7 @@ def make_cv_comparison_plot(cv_df: pd.DataFrame, out_path: Path) -> None:
     ax.set_xticks(x)
     ax.set_xticklabels(labels, fontsize=10)
     ax.set_ylabel("Repeated GroupKFold MAPE (%) [lower is better]")
-    ax.set_title("5x5 Grouped CV MAPE: Baselines vs Set A (Pre-Synth) vs Set B (Synth-to-Route)")
+    ax.set_title("Repeated GroupKFold CV MAPE: Baselines vs Set A (Pre-Synth) vs Set B (Synth-to-Route)")
     ax.set_ylim(0, min(145, max(mean_vals) * 1.15))
     ax.grid(axis="y", alpha=0.3)
     ax.legend(loc="upper right", fontsize=8.5)
@@ -293,7 +293,7 @@ def make_lp_diagnostic_plot(df: pd.DataFrame, out_path: Path) -> None:
         ax1.scatter(np.full(len(vals), idx) + jitter, vals, color=col, alpha=0.85, s=28, zorder=3)
     ax1.axhline(0.0, color="k", linestyle="--", lw=1.0, label="Hold Signoff Limit (0 ns)")
     ax1.set_ylabel("Post-Route TT Hold Slack (ns)")
-    ax1.set_title("ICG Clock-Gating Skew Causes Hold Failures")
+    ax1.set_title("LOW_POWER=1 Hold Slack (Likely ICG Clock Skew)")
     ax1.legend(loc="upper right", fontsize=8.5)
     ax1.grid(axis="y", alpha=0.25)
 
@@ -370,7 +370,7 @@ def main() -> int:
             )
     (OUTPUTS_DIR / "summary_tables.json").write_text(json.dumps(headline, indent=2))
 
-    print("=== SUMMARY HEADLINE (Repeated 5x5 GroupKFold CV) ===")
+    print("=== SUMMARY HEADLINE (Repeated GroupKFold CV) ===")
     print(pd.DataFrame(headline).to_string(index=False))
     return 0
 
