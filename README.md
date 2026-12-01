@@ -1,5 +1,7 @@
 # Parameterized ALU: RTL-to-GDS on sky130A and ML PPA Estimation
 
+[![RTL Lint & Verification CI](https://github.com/i-am-somasai/16BITALU/actions/workflows/ci.yml/badge.svg)](https://github.com/i-am-somasai/16BITALU/actions/workflows/ci.yml)
+
 This project implements a parameterized Verilog-2005 ALU (8 to 32 bits, 28 opcodes, 5 adder architectures, 3 multiplier architectures plus multiplier-less, optional 2-stage pipelining, and integrated clock gating), takes six 16-bit configurations through RTL-to-GDS signoff on SkyWater `sky130A` using OpenLane 2, and trains leak-free ML models on 67 routed OpenLane runs (43 distinct designs) to predict post-route area, cell count, 100 MHz VCD power, and typical-corner critical delay. Typical-corner closed frequencies reach 191.57 MHz (`alu16_cla_top`) and 2-stage pipelining adds +65.1% closed clock speed (`183.49` vs `111.11 MHz`), while regularized log-linear models from OpenLane synthesis features cut post-route area and 100 MHz VCD power error to 4.73% and 7.14% MAPE vs 6.88% and 13.74% for a median synthesis-ratio baseline.
 
 ---
@@ -124,7 +126,7 @@ Measured directly with `time` (and recorded run logs) on **AMD Ryzen 5 5500U (6C
    .venv/bin/python scripts/sweep_ppa.py --batch batch2 --jobs 8 --max-wall-s 35400
    ```
 
-*Note*: Fresh-clone verification (`git clone` -> `make setup` -> `make lint` -> `make sim` -> `make ml` -> `ml/predict.py`) passed on the saved dataset without running a fresh-clone PnR sweep; single-design OpenLane PnR (`alu16_ripple_top`) was verified separately via `nix develop` with `time`.
+*Note*: Fresh-clone verification (`git clone` -> `make setup` -> `make lint` -> `make sim` -> `make ml` -> `ml/predict.py`) passed on the saved dataset without running a fresh-clone PnR sweep; single-design OpenLane PnR (`alu16_ripple_top`) was verified separately via `nix develop` with `time`. GitHub Actions CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) installs pinned OSS CAD Suite (`2026-11-22`) and Python `3.14`, runs `make lint`, `make formal`, 8-bit exhaustive simulation, the 100k+ Verilator self-check matrix, all 4 `cocotb` wrappers, `make dataset`, and a 1-seed ML train/evaluate/`predict.py` check on the saved dataset; it does not run OpenLane 2 PnR.
 
 ---
 

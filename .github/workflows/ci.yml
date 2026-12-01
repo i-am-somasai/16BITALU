@@ -10,18 +10,35 @@ jobs:
   verify:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - name: Install EDA & Python dependencies
+      - name: Set up Python 3.14
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+          cache: "pip"
+
+      - name: Install OSS CAD Suite (2026-11-22) and build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y iverilog verilator yosys make python3-pip python3-venv
-          python3 -m venv .venv
+          sudo apt-get install -y --no-install-recommends curl ca-certificates g++ make
+          curl -fsSL -o "$RUNNER_TEMP/oss-cad-suite.tgz" \
+            https://github.com/YosysHQ/oss-cad-suite-build/releases/download/2026-11-22/oss-cad-suite-linux-x64-20261122.tgz
+          tar -xzf "$RUNNER_TEMP/oss-cad-suite.tgz" -C "$HOME"
+          rm -f "$RUNNER_TEMP/oss-cad-suite.tgz"
+          echo "$HOME/oss-cad-suite/bin" >> "$GITHUB_PATH"
+
+      - name: Create virtual environment and install Python dependencies
+        run: |
+          python -m venv .venv
           .venv/bin/pip install --upgrade pip
-          .venv/bin/pip install cocotb pytest
+          .venv/bin/pip install -r requirements.txt
 
       - name: Lint RTL and wrappers with Verilator
         run: make lint
+
+      - name: Run SymbiYosys formal adder equivalence
+        run: make formal
 
       - name: Run 8-bit exhaustive verification (Icarus Verilog)
         run: |
@@ -32,8 +49,15 @@ jobs:
         run: |
           .venv/bin/python -c "import scripts.run_sim as rs; env=rs.build_env(); rs.run_selfcheck_matrix(env, num_random=100000)"
 
-      - name: Run cocotb golden verification
+      - name: Run cocotb golden verification (4 wrappers)
         run: |
-          PATH="$PWD/.venv/bin:$PATH" make -C tb/cocotb TOPLEVEL=alu16_mul_top ALU_HAS_MUL=1 ALU_LATENCY=2
-          PATH="$PWD/.venv/bin:$PATH" make -C tb/cocotb clean TOPLEVEL=alu16_pipe_top
-          PATH="$PWD/.venv/bin:$PATH" make -C tb/cocotb TOPLEVEL=alu16_pipe_top ALU_HAS_MUL=1 ALU_LATENCY=3
+          .venv/bin/python -c "import scripts.run_sim as rs; env=rs.build_env(); rs.run_cocotb(env)"
+
+      - name: Verify saved-dataset ML pipeline and predictor
+        env:
+          OPENBLAS_NUM_THREADS: "1"
+        run: |
+          make dataset
+          .venv/bin/python ml/train.py --seeds 1
+          .venv/bin/python ml/evaluate.py
+          .venv/bin/python ml/predict.py --width 16 --adder cla --mul wallace --pipeline 1 --clock 8.5

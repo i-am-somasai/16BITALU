@@ -1,7 +1,7 @@
 SHELL := /bin/bash
 PYTHON := $(if $(wildcard .venv/bin/python),.venv/bin/python,python3)
-OSS_PATH := /home/somasai/oss-cad-suite/bin
-export PATH := $(abspath .venv/bin):$(OSS_PATH):$(PATH)
+OSS_PATH ?= /home/somasai/oss-cad-suite/bin
+export PATH := $(abspath .venv/bin):$(if $(wildcard $(OSS_PATH)),$(OSS_PATH):,)$(PATH)
 
 .PHONY: setup lint sim formal cocotb pd dataset ml clean
 
