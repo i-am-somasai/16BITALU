@@ -107,3 +107,14 @@ python3 scripts/run_pd.py --designs alu16_pipe_top --jobs 8
 .venv/bin/python scripts/parse_ppa.py
 .venv/bin/python scripts/archive_runs.py
 ```
+
+---
+
+## 6. Phase 4 Multi-Width / Architecture Sweep Findings (`data/ppa_dataset.csv`)
+
+Expanding beyond the six Phase 3 closed designs, [`scripts/sweep_ppa.py`](../scripts/sweep_ppa.py) collected **`267` rows across `85` columns** (`67` full `openlane_pnr` runs spanning `43` distinct `(WIDTH, adder, mul, PIPELINE, LOW_POWER)` configurations plus `200` `synth_only` rows), archiving metadata/log tails for all `88` PnR trials in [`results/run_archive/`](../results/run_archive/) and [`data/raw_runs.csv`](../data/raw_runs.csv) while keeping [`runs/`](../runs/) pruned under `5 GB` (`2.0 GB`).
+
+1. **OpenLane PrePNR Synthesis vs. Standalone Yosys (`Batch 1` -> `Batch 2`)**: Standalone Yosys+STA (`synth_source=standalone`) yielded `post-PnR / synth` area ratios of **`2.225 ± 0.382`** (`1.64–2.91x`) and ignored strategy/clock constraints across identical `(WIDTH, arch)` pairs. Re-running synthesis directly inside OpenLane (`steps 06 + 12`, `synth_source=openlane`, `175` runs incl. `25` Batch 1 re-runs + `150` LHS runs) separated all `50 / 50` multi-run groups by strategy/clock and tightened the `stdcell_area_um2 / synth_area_um2` ratio to **`1.162 ± 0.115`** (`0.98–1.58x`).
+2. **Stratified LHS Design (`Batch 2`, `SEED=42`)**: Decoupled `FP_CORE_UTIL` and `PL_TARGET_DENSITY_PCT` (`r = 0.0080` across the `35` planned Batch 2 PnR rows and `r = 0.0039` across `150` `synth_only` rows, vs `r = 1.000` fixed `+10%` offset in Batch 1) and balanced `SYNTH_STRATEGY` across `~1.0x / 1.3x / 1.8x` calibrated baseline PrePNR delays ([`data/baseline_delays.json`](../data/baseline_delays.json)).
+3. **Status Breakdown & `LOW_POWER=1` ICG Hold Vulnerability**: Out of `67` total `openlane_pnr` rows, `38` are `clean`, `13` `partial_fail`, `8` `antenna_fail`, `6` `timing_fail`, and `2` `slew_fail`. Notably, **`0 / 56` `LOW_POWER=0`** runs experienced negative TT hold slack, whereas **`10 / 11` `LOW_POWER=1`** runs failed step `75-misc-reportmanufacturability` with **`-0.002` to `-0.020 ns`** TT hold violations (`sky130_fd_sc_hd__dlclkp_1` ICG clock skew relative to ungated control flip-flops).
+4. **Vectorless Power Under-Reporting Confirmed at Scale**: Across `10` routed `LOW_POWER=1` designs (`Batch 2 + Phase 3`), vectorless OpenSTA power (`med 627.8 uW`) under-estimated fixed-`100 MHz` VCD power (`med 2,903.6 uW`) by `~3.1x` (`med vec/VCD = 0.321`), compared to `0.968` on `LOW_POWER=0` (`n=49`), confirming representative VCD power extraction is mandatory whenever clock gating is present.
