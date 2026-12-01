@@ -25,6 +25,7 @@ runs/
 logs/
 physical/*/runs/
 physical/_sweep_runs/
+physical/_sweep_tmp/
 *.tmp
 *.bak
 *~
