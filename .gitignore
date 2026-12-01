@@ -30,3 +30,4 @@ physical/_sweep_tmp/
 *.bak
 *~
 .DS_Store
+RESUME_BULLETS.md

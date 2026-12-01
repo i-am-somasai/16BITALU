@@ -45,7 +45,7 @@ TMP_CFG_DIR = ROOT / "physical" / "_sweep_tmp"
 DATA_CSV = ROOT / "data" / "ppa_dataset.csv"
 RAW_RUNS_CSV = ROOT / "data" / "raw_runs.csv"
 BASELINE_JSON = ROOT / "data" / "baseline_delays.json"
-STATUS_MD = ROOT / "results" / "PHASE_STATUS.md"
+STATUS_MD = ROOT / "logs" / "sweep_status.md"
 
 FLOW_VERSION = "ol2_v1"
 
@@ -466,7 +466,7 @@ def write_status_md(
     final_marker: str | None = None,
 ):
     lines = [
-        f"# Phase 4 {phase_label} Status",
+        f"# OpenLane Sweep Status ({phase_label})",
         "",
         f"- **State**: {state}",
         f"- **Progress**: {done_n} / {total_n} scheduled runs processed",
@@ -479,6 +479,7 @@ def write_status_md(
     ]
     if final_marker:
         lines.append(final_marker)
+    STATUS_MD.parent.mkdir(parents=True, exist_ok=True)
     STATUS_MD.write_text("\n".join(lines) + "\n")
 
 
@@ -953,7 +954,7 @@ def main():
             if idx % 5 == 0 or idx == len(pnr_plan):
                 write_status_md("BATCH 2", done_b2, total_b2, fail_cnt, time.time() - t_campaign_start, est_rem_tot, cur_step=f"pnr {idx}/{len(pnr_plan)}: {cur_tag}", state="RUNNING")
 
-    marker = "PHASE 4 COMPLETE (TIME CAP)" if time_capped else "PHASE 4 COMPLETE"
+    marker = "SWEEP COMPLETE (TIME CAP)" if time_capped else "SWEEP COMPLETE"
     write_status_md("BATCH 2", done_b2, total_b2, fail_cnt, time.time() - t_campaign_start, 0.0, cur_step="finished", state=marker, final_marker=marker)
     print(f"{marker}: {done_b2}/{total_b2} Batch 2 jobs processed, non-clean PnR={fail_cnt}, wall={time.time()-t_campaign_start:.1f}s", flush=True)
 
