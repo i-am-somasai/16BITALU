@@ -7,6 +7,7 @@ export PATH := $(abspath .venv/bin):$(OSS_PATH):$(PATH)
 
 setup:
 	python3 -m venv .venv
+	mkdir -p $(HOME)/.cache/pip_tmp
 	TMPDIR=$(HOME)/.cache/pip_tmp .venv/bin/pip install --upgrade pip
 	TMPDIR=$(HOME)/.cache/pip_tmp .venv/bin/pip install -r requirements.txt
 
