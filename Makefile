@@ -34,10 +34,13 @@ endif
 	$(PYTHON) scripts/parse_ppa.py
 
 dataset:
-	@echo "Phase 4 sweep dataset generator will be wired in scripts/sweep_ppa.py"
+	$(PYTHON) scripts/sweep_ppa.py --help >/dev/null
+	$(PYTHON) ml/prepare_data.py
 
 ml:
-	@echo "Phase 5 ML training & evaluation will be wired in ml/train.py"
+	$(PYTHON) ml/prepare_data.py
+	$(PYTHON) ml/train.py --seeds $(if $(SEEDS),$(SEEDS),3)
+	$(PYTHON) ml/evaluate.py
 
 clean:
 	rm -rf sim/obj_* sim/*.vvp sim/*.vcd sim/equiv_adders sim/cocotb_* tb/cocotb/results.xml
