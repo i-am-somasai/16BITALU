@@ -11,7 +11,9 @@ module adder_csel #(
     output wire             cout
 );
     localparam integer NBLK = WIDTH / 4;
+    /* verilator lint_off UNOPTFLAT */
     wire [NBLK:0] blk_c;
+    /* verilator lint_on UNOPTFLAT */
     assign blk_c[0] = cin;
 
     genvar i;

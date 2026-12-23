@@ -3,6 +3,7 @@
 import argparse
 import csv
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -16,12 +17,12 @@ RESULTS_DIR = ROOT / "results"
 DOCS_IMG_DIR = ROOT / "docs" / "img"
 SIM_DIR = ROOT / "sim"
 
-PDK_ROOT = Path("/home/somasai/.volare/volare/sky130/versions/0fe599b2afb6708d281543108caf8310912f54af/sky130A")
+PDK_ROOT = Path.home() / ".volare/volare/sky130/versions/0fe599b2afb6708d281543108caf8310912f54af/sky130A"
 SKY130_LIB = PDK_ROOT / "libs.ref/sky130_fd_sc_hd/lib/sky130_fd_sc_hd__tt_025C_1v80.lib"
 SKY130_PRIMS = PDK_ROOT / "libs.ref/sky130_fd_sc_hd/verilog/primitives.v"
 SKY130_STDCELL_V = PDK_ROOT / "libs.ref/sky130_fd_sc_hd/verilog/sky130_fd_sc_hd.v"
 PDK_KLAYOUT = PDK_ROOT / "libs.tech/klayout/tech"
-OL2_DIR = Path("/home/somasai/openlane2")
+OL2_DIR = Path(os.environ.get("OPENLANE2_DIR", str(Path.home() / "openlane2")))
 
 DESIGNS = {
     "alu16_ripple_top": {"has_mul": 0, "latency": 2, "probe_clk": 12.0},
@@ -196,8 +197,9 @@ def run_gls_and_sta_power(design: str, run_tag: str, meta: dict, clk_period: flo
     vcd_out = SIM_DIR / f"{design}_gls.vcd"
     half_p = clk_period / 2.0
 
-    iverilog_bin = "/home/somasai/oss-cad-suite/bin/iverilog"
-    vvp_bin = "/home/somasai/oss-cad-suite/bin/vvp"
+    oss_bin = Path(os.environ.get("OSS_PATH", str(Path.home() / "oss-cad-suite" / "bin")))
+    iverilog_bin = str(oss_bin / "iverilog")
+    vvp_bin = str(oss_bin / "vvp")
     if not Path(iverilog_bin).exists():
         iverilog_bin = "iverilog"
         vvp_bin = "vvp"

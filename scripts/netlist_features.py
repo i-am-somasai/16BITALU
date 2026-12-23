@@ -5,6 +5,7 @@ and VCD switching-activity statistics for the PPA dataset.
 """
 
 import json
+import os
 import re
 import subprocess
 from collections import defaultdict, deque
@@ -34,7 +35,8 @@ RTL_SRCS = [
 
 
 def host_nix_cmd(inner_cmd: str) -> list[str]:
-    cmd_str = f"cd {ROOT} && nix develop /home/somasai/openlane2 --command bash -c {json.dumps(inner_cmd)}"
+    ol2_dir = os.environ.get("OPENLANE2_DIR", str(Path.home() / "openlane2"))
+    cmd_str = f"cd {ROOT} && nix develop {ol2_dir} --command bash -c {json.dumps(inner_cmd)}"
     if Path("/.flatpak-info").exists():
         return ["flatpak-spawn", "--host", "bash", "-c", cmd_str]
     return ["bash", "-c", cmd_str]

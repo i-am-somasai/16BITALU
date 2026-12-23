@@ -19,10 +19,12 @@ module adder_brent_kung #(
     wire [WIDTH-1:0] g_init;
 
     /* verilator lint_off UNUSEDSIGNAL */
+    /* verilator lint_off UNOPTFLAT */
     wire [W_PAD-1:0] p_up [0:STAGES];
     wire [W_PAD-1:0] g_up [0:STAGES];
     wire [W_PAD-1:0] p_dn [0:STAGES-1];
     wire [W_PAD-1:0] g_dn [0:STAGES-1];
+    /* verilator lint_on UNOPTFLAT */
     /* verilator lint_on UNUSEDSIGNAL */
 
     wire [WIDTH:0] c;

@@ -18,7 +18,9 @@ module adder_cla #(
     wire [NBLK:0]   blk_c;
     wire [NSUP-1:0] sup_p;
     wire [NSUP-1:0] sup_g;
+    /* verilator lint_off UNOPTFLAT */
     wire [NSUP:0]   sup_c;
+    /* verilator lint_on UNOPTFLAT */
 
     assign sup_c[0] = cin;
     assign blk_c[0] = cin;

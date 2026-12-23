@@ -25,3 +25,8 @@
 ## ML Post-Route PPA Modeling & Documentation
 - Added `ml/prepare_data.py` -> `data/ml_table.csv` (`67` PnR rows with uniform OpenLane PrePNR synthesis features), `ml/common.py`, `ml/train.py`, `ml/evaluate.py`, `ml/predict.py`, and `ml/notebooks/ppa_modeling.ipynb` with strict `design_id` grouping across CV, holdout, LOFO, and clean-only sensitivity runs.
 - Hedged `LOW_POWER=1` hold failures (10/11 negative TT hold slack, likely clock-gating skew under default sweep settings) and documented vectorless vs. VCD power gaps (`0.321` median ratio for `LOW_POWER=1`), alongside full verification/ML documentation and clean repository cleanup.
+
+## `LOW_POWER=1` Hold Failure Root Cause & Sweep Config Fix
+- Reproduced `b2_w8_rip_wal_p0lp1_u34d80_c14p82_d4` and confirmed the sweep runner omitted `USE_SKY130_ICG`, synthesizing `2` behavioral `sky130_fd_sc_hd__dlxtn_1` latch + AND clock gates instead of `sky130_fd_sc_hd__dlclkp_1` (`-0.0198 ns` TT hold, `12` hold violations across corners).
+- Re-running the same config with `USE_SKY130_ICG` (with or without `LINTER_INCLUDE_PDK_MODELS: true`) instantiated `2 × sky130_fd_sc_hd__dlclkp_1` and closed all corners (`+0.3259 ns` TT hold, `0` hold violations, TT setup WS `+8.473` vs `+2.982 ns`, stdcell area `11,772.5` vs `11,893.9 um^2`).
+- Updated `scripts/sweep_ppa.py` `build_ol_config()` to define `USE_SKY130_ICG` for `LOW_POWER=1` runs. The 10 recorded `LOW_POWER=1` sweep rows were not re-run.
