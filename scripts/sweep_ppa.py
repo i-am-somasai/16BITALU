@@ -453,6 +453,10 @@ def build_ol_config(pt: dict, dens_pct: int | None = None) -> Path:
     }
     if int(pt["p"]) != 0 or int(pt["w"]) >= 24:
         cfg["CTS_DISTANCE_BETWEEN_BUFFERS"] = 40
+    if int(pt["lp"]) == 1:
+        # Instantiate sky130_fd_sc_hd__dlclkp_1 instead of the behavioral latch + AND gate.
+        cfg["VERILOG_DEFINES"].append("USE_SKY130_ICG")
+        cfg["LINTER_INCLUDE_PDK_MODELS"] = True
     p = TMP_CFG_DIR / f"{pt['run_tag']}.json"
     p.write_text(json.dumps(cfg, indent=2))
     return p
