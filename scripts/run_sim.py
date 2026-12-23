@@ -10,7 +10,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SIM_DIR = ROOT / "sim"
-OSS_BIN = Path("/home/somasai/oss-cad-suite/bin")
+OSS_BIN = Path(os.environ.get("OSS_PATH", str(Path.home() / "oss-cad-suite" / "bin")))
 VENV_BIN = ROOT / ".venv" / "bin"
 
 

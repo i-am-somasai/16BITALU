@@ -49,9 +49,13 @@ STATUS_MD = ROOT / "logs" / "sweep_status.md"
 
 FLOW_VERSION = "ol2_v1"
 
-SKY130_LIB = "/home/somasai/.volare/volare/sky130/versions/0fe599b2afb6708d281543108caf8310912f54af/sky130A/libs.ref/sky130_fd_sc_hd/lib/sky130_fd_sc_hd__tt_025C_1v80.lib"
-SKY130_PRIMS = "/home/somasai/.volare/volare/sky130/versions/0fe599b2afb6708d281543108caf8310912f54af/sky130A/libs.ref/sky130_fd_sc_hd/verilog/primitives.v"
-SKY130_STDCELL_V = "/home/somasai/.volare/volare/sky130/versions/0fe599b2afb6708d281543108caf8310912f54af/sky130A/libs.ref/sky130_fd_sc_hd/verilog/sky130_fd_sc_hd.v"
+PDK_ROOT = Path.home() / ".volare/volare/sky130/versions/0fe599b2afb6708d281543108caf8310912f54af/sky130A"
+SKY130_LIB = str(PDK_ROOT / "libs.ref/sky130_fd_sc_hd/lib/sky130_fd_sc_hd__tt_025C_1v80.lib")
+SKY130_PRIMS = str(PDK_ROOT / "libs.ref/sky130_fd_sc_hd/verilog/primitives.v")
+SKY130_STDCELL_V = str(PDK_ROOT / "libs.ref/sky130_fd_sc_hd/verilog/sky130_fd_sc_hd.v")
+OSS_BIN = Path(os.environ.get("OSS_PATH", str(Path.home() / "oss-cad-suite" / "bin")))
+IVERILOG_BIN = str(OSS_BIN / "iverilog") if (OSS_BIN / "iverilog").exists() else "iverilog"
+VVP_BIN = str(OSS_BIN / "vvp") if (OSS_BIN / "vvp").exists() else "vvp"
 
 VERILOG_FILES = [
     "dir::rtl/adders/adder_ripple.v",
@@ -363,26 +367,26 @@ def run_gls_and_vcd_power(pt: dict, run_tag: str, top_name: str = "alu_sweep_top
     try:
         # 1. GLS + VCD at target clock
         subprocess.run([
-            "/home/somasai/oss-cad-suite/bin/iverilog", "-g2005", "-DFUNCTIONAL", "-DUNIT_DELAY=#1", "-Irtl",
+            IVERILOG_BIN, "-g2005", "-DFUNCTIONAL", "-DUNIT_DELAY=#1", "-Irtl",
             f"-DTOP_MODULE={top_name}", f'-DTOP_NAME="{run_tag}"',
             f"-DWIDTH={pt['w']}", f"-DHAS_MUL={has_mul}", f"-DLATENCY={lat}",
             f"-DCLK_HALF_PERIOD={half_clk:.4f}", f'-DVCD_FILE="{vcd_clk.relative_to(ROOT)}"',
             "-o", str(vvp), SKY130_PRIMS, SKY130_STDCELL_V, str(nl_v), str(ROOT / "tb" / "tb_gls.v")
         ], cwd=str(ROOT), check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        p_clk = subprocess.run(["/home/somasai/oss-cad-suite/bin/vvp", str(vvp)], cwd=str(ROOT), text=True, capture_output=True)
+        p_clk = subprocess.run([VVP_BIN, str(vvp)], cwd=str(ROOT), text=True, capture_output=True)
         mg = re.search(r"GLS\s+\S+:\s+(\d+)\s+PASS,\s+(\d+)\s+FAIL", p_clk.stdout)
         res["gls_pass"] = int(mg.group(1)) if mg else 0
         res["gls_fail"] = int(mg.group(2)) if mg else -1
 
         # 2. VCD at fixed 100 MHz (10.0 ns) + toggle statistics
         subprocess.run([
-            "/home/somasai/oss-cad-suite/bin/iverilog", "-g2005", "-DFUNCTIONAL", "-DUNIT_DELAY=#1", "-Irtl",
+            IVERILOG_BIN, "-g2005", "-DFUNCTIONAL", "-DUNIT_DELAY=#1", "-Irtl",
             f"-DTOP_MODULE={top_name}", f'-DTOP_NAME="{run_tag}"',
             f"-DWIDTH={pt['w']}", f"-DHAS_MUL={has_mul}", f"-DLATENCY={lat}",
             "-DCLK_HALF_PERIOD=5.0", f'-DVCD_FILE="{vcd_100.relative_to(ROOT)}"',
             "-o", str(vvp), SKY130_PRIMS, SKY130_STDCELL_V, str(nl_v), str(ROOT / "tb" / "tb_gls.v")
         ], cwd=str(ROOT), check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        subprocess.run(["/home/somasai/oss-cad-suite/bin/vvp", str(vvp)], cwd=str(ROOT), text=True, capture_output=True, check=True)
+        subprocess.run([VVP_BIN, str(vvp)], cwd=str(ROOT), text=True, capture_output=True, check=True)
 
         res.update(parse_vcd_toggles(vcd_100, clk_period_ns=10.0))
 
@@ -529,13 +533,13 @@ def ingest_phase3_rows(done_keys: set[tuple[str, str]], struct_cache: dict[str, 
             has_mul = 1 if item["m"] != 0 else 0
             lat = 3 if item["p"] != 0 else 2
             subprocess.run([
-                "/home/somasai/oss-cad-suite/bin/iverilog", "-g2005", "-DFUNCTIONAL", "-DUNIT_DELAY=#1", "-Irtl",
+                IVERILOG_BIN, "-g2005", "-DFUNCTIONAL", "-DUNIT_DELAY=#1", "-Irtl",
                 f"-DTOP_MODULE={design}", f'-DTOP_NAME="{design}"',
                 f"-DWIDTH={item['w']}", f"-DHAS_MUL={has_mul}", f"-DLATENCY={lat}",
                 "-DCLK_HALF_PERIOD=5.0", f'-DVCD_FILE="{vcd_t.relative_to(ROOT)}"',
                 "-o", str(vvp_t), SKY130_PRIMS, SKY130_STDCELL_V, str(nl_v), str(ROOT / "tb" / "tb_gls.v")
             ], cwd=str(ROOT), check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            subprocess.run(["/home/somasai/oss-cad-suite/bin/vvp", str(vvp_t)], cwd=str(ROOT), check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            subprocess.run([VVP_BIN, str(vvp_t)], cwd=str(ROOT), check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             vcd_stats = parse_vcd_toggles(vcd_t, clk_period_ns=10.0)
         finally:
             vvp_t.unlink(missing_ok=True)

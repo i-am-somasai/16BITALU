@@ -105,6 +105,7 @@ Measured directly with `time` (and recorded run logs) on **AMD Ryzen 5 5500U (6C
 ### Prerequisites
 - Python 3.10+ (`python3 -m venv`, verified on 3.14.9)
 - Open-source RTL/formal tools (required only for `make lint` / `make sim`): Verilator (`5.055 devel`), Icarus Verilog (`14.0 devel`), Yosys (`0.71+77`), SymbiYosys (`v0.71`).
+- Tools can come from OSS CAD Suite (set `OSS_PATH`, or `OPENLANE2_DIR` for OpenLane 2) or from the system `PATH`.
 - **OpenLane 2 (`v2.3.10`)** + SkyWater `sky130A` PDK + OpenROAD + OpenSTA + Magic (`8.3.489`) + KLayout (`0.29.4`) must be installed separately (via Determinate Nix `openlane2` flake or Docker) only if running physical design or sweeps.
 
 ### Execution Paths
