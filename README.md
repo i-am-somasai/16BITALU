@@ -2,7 +2,11 @@
 
 [![RTL Lint & Verification CI](https://github.com/i-am-somasai/16BITALU/actions/workflows/ci.yml/badge.svg)](https://github.com/i-am-somasai/16BITALU/actions/workflows/ci.yml)
 
-This project implements a parameterized Verilog-2005 ALU (8 to 32 bits, 28 opcodes, 5 adder architectures, 3 multiplier architectures plus multiplier-less, optional 2-stage pipelining, and integrated clock gating), takes six 16-bit configurations through RTL-to-GDS signoff on SkyWater `sky130A` using OpenLane 2, and trains leak-free ML models on 67 routed OpenLane runs (43 distinct designs) to predict post-route area, cell count, 100 MHz VCD power, and typical-corner critical delay. Typical-corner closed frequencies reach 191.57 MHz (`alu16_cla_top`) and 2-stage pipelining adds +65.1% closed clock speed (`183.49` vs `111.11 MHz`), while regularized log-linear models from OpenLane synthesis features cut post-route area and 100 MHz VCD power error to 4.73% and 7.14% MAPE vs 6.88% and 13.74% for a median synthesis-ratio baseline.
+This project implements a parameterized Verilog-2005 ALU and takes six 16-bit configurations through RTL-to-GDS signoff on SkyWater `sky130A` using OpenLane 2, closing typical-corner frequencies up to 191.57 MHz (`alu16_cla_top`) with +65.1% closed clock speed from 2-stage pipelining (`183.49` vs `111.11 MHz`). It also trains leak-free ML models on 67 routed OpenLane runs (43 distinct designs) to predict post-route area, cell count, 100 MHz VCD power, and typical-corner critical delay. Regularized log-linear models from OpenLane synthesis features cut post-route area and 100 MHz VCD power error to 4.73% and 7.14% MAPE vs 6.88% and 13.74% for a median synthesis-ratio baseline.
+
+- **Widths & ISA**: 8 to 32 bits, 28 opcodes.
+- **Architectures**: 5 adder architectures, 3 multiplier architectures plus multiplier-less, optional 2-stage pipelining, and integrated clock gating.
+- **Flow**: RTL verification, OpenLane 2 RTL-to-GDS on `sky130A`, and leak-free ML PPA estimation.
 
 ---
 
@@ -10,9 +14,9 @@ This project implements a parameterized Verilog-2005 ALU (8 to 32 bits, 28 opcod
 
 ![alu16_pipe_top sky130A layout](docs/img/alu16_pipe_top_layout.png)
 
-*Routed `sky130A` layout of `alu16_pipe_top` (`kogge_stone + wallace`, 2-stage pipeline): `5.45 ns` typical-corner clock (`183.49 MHz`), `45,065.7 um^2` stdcell area, `7,098` cells, zero Magic/KLayout DRC, LVS, or antenna errors.*
+*Routed `sky130A` layout of `alu16_pipe_top` (`kogge_stone + wallace`, 2-stage pipeline).*
 
-The top-level module `alu_top` (`rtl/alu_top.v`) supports operand widths `8`, `16`, `24`, and `32` across 28 operations: `ADD`, `SUB`, `ADC`, `SBC`, `INC`, `DEC`, `NEG`, `CMP`, bitwise operations, signed/unsigned `MIN`/`MAX`, a logarithmic barrel shifter (`SLL`, `SRL`, `SRA`, `ROL`, `ROR`), and unsigned/signed multiplication (`MUL`, `MULS`). Design variants select structural adders (ripple-carry, 2-level CLA, carry-select, Kogge-Stone, Brent-Kung), multipliers (combinational array, Wallace tree, Radix-4 Booth, or none), 2-stage execution pipelining (`PIPELINE=1`), and a `sky130_fd_sc_hd__dlclkp_1` clock-gating plus operand-isolation mode (`LOW_POWER=1`). Details live in [docs/ISA.md](docs/ISA.md) and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+This routed layout achieves a `5.45 ns` typical-corner clock (`183.49 MHz`), `45,065.7 um^2` stdcell area, and `7,098` cells, with zero Magic/KLayout DRC, LVS, or antenna errors. The top-level module `alu_top` (`rtl/alu_top.v`) supports operand widths `8`, `16`, `24`, and `32` across 28 operations: `ADD`, `SUB`, `ADC`, `SBC`, `INC`, `DEC`, `NEG`, `CMP`, bitwise operations, signed/unsigned `MIN`/`MAX`, a logarithmic barrel shifter (`SLL`, `SRL`, `SRA`, `ROL`, `ROR`), and unsigned/signed multiplication (`MUL`, `MULS`). Design variants select structural adders (ripple-carry, 2-level CLA, carry-select, Kogge-Stone, Brent-Kung), multipliers (combinational array, Wallace tree, Radix-4 Booth, or none), 2-stage execution pipelining (`PIPELINE=1`), and a `sky130_fd_sc_hd__dlclkp_1` clock-gating plus operand-isolation mode (`LOW_POWER=1`). Details live in [docs/ISA.md](docs/ISA.md) and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ---
 
