@@ -9,7 +9,9 @@ module adder_ripple #(
     output wire [WIDTH-1:0] sum,
     output wire             cout
 );
+    /* verilator lint_off UNOPTFLAT */
     wire [WIDTH:0] c;
+    /* verilator lint_on UNOPTFLAT */
     assign c[0] = cin;
 
     genvar i;

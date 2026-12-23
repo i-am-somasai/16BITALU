@@ -16,8 +16,10 @@ module adder_kogge_stone #(
 
     wire [WIDTH-1:0] p_init;
     wire [WIDTH-1:0] g_init;
+    /* verilator lint_off UNOPTFLAT */
     wire [WIDTH-1:0] p_lvl [0:STAGES];
     wire [WIDTH-1:0] g_lvl [0:STAGES];
+    /* verilator lint_on UNOPTFLAT */
     wire [WIDTH:0]   c;
 
     assign p_init   = a ^ b;
