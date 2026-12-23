@@ -22,7 +22,7 @@ SKY130_LIB = PDK_ROOT / "libs.ref/sky130_fd_sc_hd/lib/sky130_fd_sc_hd__tt_025C_1
 SKY130_PRIMS = PDK_ROOT / "libs.ref/sky130_fd_sc_hd/verilog/primitives.v"
 SKY130_STDCELL_V = PDK_ROOT / "libs.ref/sky130_fd_sc_hd/verilog/sky130_fd_sc_hd.v"
 PDK_KLAYOUT = PDK_ROOT / "libs.tech/klayout/tech"
-OL2_DIR = Path.home() / "openlane2"
+OL2_DIR = Path(os.environ.get("OPENLANE2_DIR", str(Path.home() / "openlane2")))
 
 DESIGNS = {
     "alu16_ripple_top": {"has_mul": 0, "latency": 2, "probe_clk": 12.0},
